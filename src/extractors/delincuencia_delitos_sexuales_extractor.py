@@ -3,8 +3,8 @@
 Fuente primaria: API Socrata de datos.gov.co, dataset "DELITOS SEXUALES"
 (id `bz43-8ahq`), publicado por el Ministerio de Defensa Nacional con datos
 de la Policía Nacional, licencia CC BY-SA 4.0. Confirmado en vivo el
-2026-11-30: 454111 filas, 2003-01-01 a 2026-10-31, 456220 víctimas en 1114
-municipios, ninguna fila sin código de municipio.
+2026-11-30: 454111 filas, 2003-01-01 a 2026-10-31, 456220 víctimas en 1113
+municipios; solo 2 filas sin municipio real (`cod_muni="52000"`, ver abajo).
 
 https://www.datos.gov.co/resource/bz43-8ahq
 
@@ -26,9 +26,10 @@ con `cantidad` sumada, sin perder víctimas ni dimensiones — mismo criterio
 que `delincuencia_homicidios`.
 
 Las filas sin municipio (código ausente o no numérico, como el
-"SIN ESTABLECER" de hurto a personas) se excluyen y se cuentan en las
-`notes` de la metadata de staging. Hoy la fuente no trae ninguna; la regla
-queda por si aparecen.
+"SIN ESTABLECER" de hurto a personas, o un código de relleno
+departamental terminado en "000", como el `52000` "SIN ESTABLECER" de
+Nariño que trae esta fuente) se excluyen y se cuentan en las `notes` de
+la metadata de staging.
 
 Se invoca siempre como módulo, nunca como script suelto:
 `python -m src.extractors.delincuencia_delitos_sexuales_extractor` desde la
@@ -257,9 +258,17 @@ def _normalize(rows: list[dict[str, Any]]) -> tuple[pl.DataFrame, int, int, int]
         .alias("_fecha"),
     )
 
-    # Sin municipio: código ausente o no numérico ("SIN ESTABLECER" en otros
-    # conjuntos de la misma familia). Se detecta por forma, no por literal.
-    sin_municipio = pl.col("_cod_muni").is_null() | ~pl.col("_cod_muni").str.contains(r"^\d{1,5}$")
+    # Sin municipio: código ausente, no numérico ("SIN ESTABLECER" en otros
+    # conjuntos de la misma familia) o de relleno departamental terminado en
+    # "000" — la fuente trae `cod_muni="52000"` con municipio
+    # "SIN ESTABLECER" (2 filas, confirmado en vivo 2026-11-30); ningún
+    # código DIVIPOLA de municipio termina en 000. Se detecta por forma, no
+    # por literal.
+    sin_municipio = (
+        pl.col("_cod_muni").is_null()
+        | ~pl.col("_cod_muni").str.contains(r"^\d{1,5}$")
+        | pl.col("_cod_muni").str.zfill(5).str.ends_with("000")
+    )
     excluded = raw.filter(sin_municipio)
     excluded_rows = excluded.height
     excluded_victims = int(excluded["_cantidad"].fill_null(0).sum())

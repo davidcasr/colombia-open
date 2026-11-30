@@ -185,7 +185,7 @@
     "references": {
       "cod_mpio": "municipios"
     },
-    "expected_record_count": 299508,
+    "expected_record_count": 299506,
     "outputs": {
       "parquet": "data/normalized/delincuencia_delitos_sexuales.parquet",
       "json": "data/normalized/delincuencia_delitos_sexuales.json"

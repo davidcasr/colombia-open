@@ -170,7 +170,7 @@ colombia-open validate municipios
 | `delincuencia_hurto_modalidades` | Víctimas de hurto a residencias y entidades comerciales por municipio, día, arma, género y edad, 2010 a la fecha | Policía Nacional, vía datos.gov.co | ~397361 | CC BY-SA 4.0 |
 | `delincuencia_homicidios` | Víctimas de homicidio (incl. feminicidio) por municipio, día, zona, sexo, arma y modalidad, 2003 a la fecha | MinDefensa / Policía, vía datos.gov.co | ~287429 | CC BY-SA 4.0 |
 | `delincuencia_homicidios_transito` | Víctimas de homicidio en accidente de tránsito por municipio y día, 2003 a la fecha | MinDefensa / Policía, vía datos.gov.co | ~102809 | CC BY-SA 4.0 |
-| `delincuencia_delitos_sexuales` | Víctimas de delitos sexuales por municipio, día, zona y sexo, 2003 a la fecha | MinDefensa / Policía, vía datos.gov.co | ~299508 | CC BY-SA 4.0 |
+| `delincuencia_delitos_sexuales` | Víctimas de delitos sexuales por municipio, día, zona y sexo, 2003 a la fecha | MinDefensa / Policía, vía datos.gov.co | ~299506 | CC BY-SA 4.0 |
 | `infraestructura_poi` | Puntos de interés urbanos (salud, educación, seguridad, finanzas, religión, gobierno, transporte, comercio) por municipio | OpenStreetMap, vía Geofabrik | ~58028 | ODbL 1.0 |
 | `macroeconomia_trm` | Tasa de Cambio Representativa del Mercado (COP/USD) diaria, 1991 a la fecha | Superintendencia Financiera, vía datos.gov.co | ~8388 | CC BY-SA 4.0 |
 | `calidad_aire` | Contaminantes del Índice de Calidad del Aire (PM10, PM2.5, SO2, O3, NO2, CO) por estación, 2011 a la fecha | IDEAM, vía datos.gov.co | ~8985 | CC BY-SA 4.0 |

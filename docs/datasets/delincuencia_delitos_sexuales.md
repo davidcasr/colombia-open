@@ -14,9 +14,10 @@ arts. 205 a 219): violación, actos sexuales abusivos y explotación sexual.
   MinDefensa) — ver `docs/licenses/data_licenses.md`.
 - **Extractor**: `src/extractors/delincuencia_delitos_sexuales_extractor.py`.
 - **Frecuencia de actualización declarada por la fuente**: mensual.
-- **Filas esperadas**: ~299508 (454111 filas crudas en la fuente el
+- **Filas esperadas**: ~299506 (454111 filas crudas en la fuente el
   2026-11-30, agregadas por combinación única — ver Granularidad),
-  2003-01-01 a 2026-10-31, 456220 víctimas en 1114 municipios.
+  2003-01-01 a 2026-10-31, 456218 víctimas en 1113 municipios (de 456220
+  en la fuente: 2 sin municipio real, ver Limitaciones).
 
 La fuente mide **víctimas**, no hechos ni denuncias: un hecho con varias
 víctimas suma varias en `cantidad`.
@@ -119,13 +120,22 @@ desde 2018.
   nulo se publican tal cual la fuente, sin fusionarlos — eso sería una
   decisión de interpretación que no le corresponde al dataset.
 - **Agregación respecto a la fuente cruda**: 454111 filas crudas colapsan
-  a ~299508 filas publicadas. Para el total de víctimas, suma `cantidad` —
+  a ~299506 filas publicadas. Para el total de víctimas, suma `cantidad` —
   no cuentes filas.
-- **Filas sin municipio**: hoy la fuente no trae ninguna (confirmado el
-  2026-11-30). Si aparecen (código ausente o no numérico, como el
-  "SIN ESTABLECER" de `delincuencia_hurto_personas`), el extractor las
-  excluye — no fabrica un código — y su conteo queda en las `notes` de la
-  metadata de staging de cada build.
+- **Filas sin municipio**: la fuente trae 2 filas (2 víctimas, Nariño,
+  2023) con `cod_muni="52000"` y municipio "SIN ESTABLECER" — un código de
+  relleno departamental, no un municipio (ningún código DIVIPOLA de
+  municipio termina en `000`). El extractor las excluye, igual que
+  cualquier código ausente o no numérico (el "SIN ESTABLECER" de
+  `delincuencia_hurto_personas`) — no fabrica ni reasigna un código — y su
+  conteo queda en las `notes` de la metadata de staging de cada build.
+  Para el total departamental exacto de la Policía hay que sumarlas a mano
+  desde la fuente.
+- **Poca desagregación municipal en los primeros años.** 2003 tiene 427
+  municipios con víctimas registradas, 2004-2005 alrededor de 500, contra
+  ~940 de mediana en toda la serie. El validador lo reporta como warning en
+  cada build. Puede ser subregistro o menor cobertura de la Policía en esos
+  años; no significa que los municipios faltantes tuvieran cero víctimas.
 - **El año en curso está incompleto**: la fuente se actualiza con corte
   mensual (último corte observado: 2026-10-31).
 - **Discrepancia de `cod_mpio` con `municipios` (DIVIPOLA)** — igual que en

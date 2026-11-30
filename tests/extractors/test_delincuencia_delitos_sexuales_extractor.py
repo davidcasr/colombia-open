@@ -72,6 +72,23 @@ def test_normalize_excludes_rows_without_municipio_and_counts_victims():
     assert df["cod_mpio"].to_list() == ["05001"]
 
 
+def test_normalize_excludes_departmental_placeholder_code():
+    # La fuente trae cod_muni="52000" con municipio "SIN ESTABLECER": relleno
+    # departamental, no un municipio (ningún código DIVIPOLA termina en 000).
+    df, excluded, victims, _skipped = _normalize(
+        [_row(), _row(cod_depto="52", cod_muni="52000", municipio="SIN ESTABLECER")]
+    )
+    assert excluded == 1
+    assert victims == 1
+    assert df["cod_mpio"].to_list() == ["05001"]
+
+
+def test_normalize_keeps_capital_codes_ending_in_001():
+    df, excluded, _victims, _skipped = _normalize([_row(cod_muni="05001")])
+    assert excluded == 0
+    assert df.height == 1
+
+
 def test_normalize_keeps_source_sexo_categories_as_is():
     rows = [_row(sexo=s) for s in ("FEMENINO", "MASCULINO", "NO REPORTA", "SIN ESTABLECER")]
     df, _excluded, _victims, _skipped = _normalize(rows)
