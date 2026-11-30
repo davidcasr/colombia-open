@@ -20,15 +20,16 @@ municipios = hub.load_polars("municipios")
 departamentos = hub.load_polars("departamentos")
 ```
 
-> **Proyecto en MVP activo.** Catorce fuentes están implementadas de punta a
-> punta, quince datasets publicados (DIVIPOLA: departamentos + municipios,
+> **Proyecto en MVP activo.** Dieciséis fuentes están implementadas de punta a
+> punta, diecisiete datasets publicados (DIVIPOLA: departamentos + municipios,
 > DANE; geometría municipal, IGAC vía SNR; demografía: proyecciones de
 > población, DANE; educación: establecimientos y Saber 11, MEN/ICFES;
 > seguridad: hurto a personas, lesiones personales, hurto a
-> residencias/comercio, homicidios y homicidios en accidente de tránsito,
-> MinDefensa/Policía; infraestructura: puntos de interés urbanos,
+> residencias/comercio, homicidios, homicidios en accidente de tránsito y
+> delitos sexuales, MinDefensa/Policía; infraestructura: puntos de interés urbanos,
 > OpenStreetMap; macroeconomía: TRM, Superfinanciera; calidad del aire,
-> IDEAM; y talento humano en salud, RETHUS/MinSalud). Publicado en
+> IDEAM; talento humano en salud, RETHUS/MinSalud; y Evaluaciones
+> Agropecuarias Municipales, MinAgricultura/UPRA). Publicado en
 > [PyPI](https://pypi.org/project/colombia-open/)
 > (`pip install colombia-open`), con
 > [GitHub Releases](https://github.com/davidcasr/colombia-open/releases)
@@ -119,8 +120,9 @@ hub.list_datasets()
 #  "educacion_establecimientos", "educacion_saber11",
 #  "delincuencia_hurto_personas", "delincuencia_lesiones_personales",
 #  "delincuencia_hurto_modalidades", "delincuencia_homicidios",
-#  "delincuencia_homicidios_transito", "infraestructura_poi",
-#  "macroeconomia_trm", "calidad_aire", "rethus", "agro_eva"]
+#  "delincuencia_homicidios_transito", "delincuencia_delitos_sexuales",
+#  "infraestructura_poi", "macroeconomia_trm", "calidad_aire", "rethus",
+#  "agro_eva"]
 
 municipios = hub.load_polars("municipios")
 municipios.filter(municipios["cod_dpto"] == "05")  # municipios de Antioquia
@@ -168,6 +170,7 @@ colombia-open validate municipios
 | `delincuencia_hurto_modalidades` | Víctimas de hurto a residencias y entidades comerciales por municipio, día, arma, género y edad, 2010 a la fecha | Policía Nacional, vía datos.gov.co | ~397361 | CC BY-SA 4.0 |
 | `delincuencia_homicidios` | Víctimas de homicidio (incl. feminicidio) por municipio, día, zona, sexo, arma y modalidad, 2003 a la fecha | MinDefensa / Policía, vía datos.gov.co | ~287429 | CC BY-SA 4.0 |
 | `delincuencia_homicidios_transito` | Víctimas de homicidio en accidente de tránsito por municipio y día, 2003 a la fecha | MinDefensa / Policía, vía datos.gov.co | ~102809 | CC BY-SA 4.0 |
+| `delincuencia_delitos_sexuales` | Víctimas de delitos sexuales por municipio, día, zona y sexo, 2003 a la fecha | MinDefensa / Policía, vía datos.gov.co | ~299508 | CC BY-SA 4.0 |
 | `infraestructura_poi` | Puntos de interés urbanos (salud, educación, seguridad, finanzas, religión, gobierno, transporte, comercio) por municipio | OpenStreetMap, vía Geofabrik | ~58028 | ODbL 1.0 |
 | `macroeconomia_trm` | Tasa de Cambio Representativa del Mercado (COP/USD) diaria, 1991 a la fecha | Superintendencia Financiera, vía datos.gov.co | ~8388 | CC BY-SA 4.0 |
 | `calidad_aire` | Contaminantes del Índice de Calidad del Aire (PM10, PM2.5, SO2, O3, NO2, CO) por estación, 2011 a la fecha | IDEAM, vía datos.gov.co | ~8985 | CC BY-SA 4.0 |
@@ -254,16 +257,16 @@ directamente `data/normalized/` si ya corriste `make build`.
 
 ## Estado del proyecto
 
-- ✅ Patrón extractor/builder/validación/registro probado con catorce
+- ✅ Patrón extractor/builder/validación/registro probado con dieciséis
   fuentes (DIVIPOLA, geometría municipal IGAC vía SNR, demografía, dos de educación,
-  cinco de delincuencia, POI de OpenStreetMap, TRM, calidad del aire y
-  RETHUS) de dominios distintos (API Socrata pequeña, descarga directa de
+  seis de delincuencia, POI de OpenStreetMap, TRM, calidad del aire, RETHUS
+  y EVA) de dominios distintos (API Socrata pequeña, descarga directa de
   Excel, API Socrata grande y paginada —incluida una de 7.1M filas con
   paginación por keyset—, API Socrata ya agregada por la fuente,
   shapefile geoespacial, extracto `.osm.pbf` con geoprocesamiento).
 - ✅ [GitHub Releases](https://github.com/davidcasr/colombia-open/releases)
-  publicados (último: `v0.14.0`, bundle de datos con SHA256, incluye los
-  catorce datasets) — `ColombiaOpen()` descarga y cachea el bundle
+  publicados (último: `v0.17.0`, bundle de datos con SHA256, incluye
+  dieciséis datasets) — `ColombiaOpen()` descarga y cachea el bundle
   automáticamente sin tener que correr el pipeline localmente (ver
   `data_manager.py`). Convención de versionado: `.claude/rules/releases.md`.
 - ✅ **Publicado en [PyPI](https://pypi.org/project/colombia-open/)**

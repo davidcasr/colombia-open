@@ -177,6 +177,27 @@
     "update_frequency": "Mensual",
     "update_frequency_source": "Metadata 'Frecuencia de Actualización' del dataset en datos.gov.co (verificada 2026-11-18)"
   },
+  "delincuencia_delitos_sexuales": {
+    "description": "Víctimas de delitos sexuales (violación, actos sexuales abusivos y explotación sexual — Título IV del Código Penal) por municipio, día, zona y sexo, 2003 a la fecha (MinDefensa / Policía Nacional).",
+    "extractor": "src/extractors/delincuencia_delitos_sexuales_extractor.py",
+    "source_name": "MinDefensa / Policía Nacional — Delitos sexuales (vía datos.gov.co)",
+    "join_keys": ["cod_mpio", "cod_dpto", "anio", "fecha"],
+    "references": {
+      "cod_mpio": "municipios"
+    },
+    "expected_record_count": 299508,
+    "outputs": {
+      "parquet": "data/normalized/delincuencia_delitos_sexuales.parquet",
+      "json": "data/normalized/delincuencia_delitos_sexuales.json"
+    },
+    "usage_examples": {
+      "python": "from colombia_open import ColombiaOpen\n\nhub = ColombiaOpen()\ndf = hub.load_polars('delincuencia_delitos_sexuales')",
+      "cli": "colombia-open path delincuencia_delitos_sexuales --output parquet"
+    },
+    "documentation": "docs/datasets/delincuencia_delitos_sexuales.md",
+    "update_frequency": "Mensual",
+    "update_frequency_source": "Metadata 'Frecuencia de Actualización' del dataset en datos.gov.co (verificada 2026-11-30)"
+  },
   "municipios_geometria": {
     "description": "Geometría de polígonos municipales (IGAC), simplificada, con área geodésica — segunda iteración de `divipola`/`municipios`.",
     "extractor": "src/extractors/municipios_geometria_extractor.py",

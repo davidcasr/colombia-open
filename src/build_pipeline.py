@@ -21,6 +21,9 @@ from src.builders.datasets import derive_agro_eva, derive_departamentos, derive_
 from src.builders.formats import write_json_atomic, write_parquet_atomic
 from src.extractors.agro_eva_extractor import AgroEvaExtractor
 from src.extractors.calidad_aire_extractor import CalidadAireExtractor
+from src.extractors.delincuencia_delitos_sexuales_extractor import (
+    DelincuenciaDelitosSexualesExtractor,
+)
 from src.extractors.delincuencia_homicidios_extractor import DelincuenciaHomicidiosExtractor
 from src.extractors.delincuencia_homicidios_transito_extractor import (
     DelincuenciaHomicidiosTransitoExtractor,
@@ -48,6 +51,7 @@ from src.registry import load_registry
 from src.validation import (
     validate_agro_eva,
     validate_calidad_aire,
+    validate_delincuencia_delitos_sexuales,
     validate_delincuencia_homicidios,
     validate_delincuencia_homicidios_transito,
     validate_delincuencia_hurto_modalidades,
@@ -242,6 +246,25 @@ def build() -> list[dict[str, Any]]:
             spec=registry["delincuencia_homicidios_transito"],
             extraction_metadata=transito_staging_metadata,
             validation_result=transito_validation,
+        )
+    )
+
+    # --- delincuencia_delitos_sexuales: 1:1 desde staging (el extractor ya
+    # agrega las filas repetidas por (fecha, municipio, zona, sexo)), sin
+    # derive_* ---
+    sexuales_extraction = DelincuenciaDelitosSexualesExtractor().run()
+    sexuales_staging_metadata = sexuales_extraction.to_staging_metadata()
+    sexuales_df = sexuales_extraction.dataframe
+    sexuales_validation = validate_delincuencia_delitos_sexuales(
+        sexuales_df, sexuales_staging_metadata, references={"cod_mpio": valid_mpio_codes}
+    )
+    write_parquet_atomic(sexuales_df, NORMALIZED_DIR / "delincuencia_delitos_sexuales.parquet")
+    write_json_atomic(sexuales_df, NORMALIZED_DIR / "delincuencia_delitos_sexuales.json")
+    catalog_entries.append(
+        build_catalog_entry(
+            spec=registry["delincuencia_delitos_sexuales"],
+            extraction_metadata=sexuales_staging_metadata,
+            validation_result=sexuales_validation,
         )
     )
 
