@@ -7,6 +7,9 @@ from collections.abc import Callable
 from ._agro import validate_agro_eva as validate_agro_eva
 from ._calidad_aire import validate_calidad_aire as validate_calidad_aire
 from ._delincuencia import (
+    validate_delincuencia_delitos_sexuales as validate_delincuencia_delitos_sexuales,
+)
+from ._delincuencia import (
     validate_delincuencia_homicidios as validate_delincuencia_homicidios,
 )
 from ._delincuencia import (
@@ -44,6 +47,7 @@ VALIDATORS: dict[str, Callable[..., ValidationResult]] = {
     "delincuencia_hurto_modalidades": validate_delincuencia_hurto_modalidades,
     "delincuencia_homicidios": validate_delincuencia_homicidios,
     "delincuencia_homicidios_transito": validate_delincuencia_homicidios_transito,
+    "delincuencia_delitos_sexuales": validate_delincuencia_delitos_sexuales,
     "infraestructura_poi": validate_infraestructura_poi,
     "educacion_saber11": validate_educacion_saber11,
     "macroeconomia_trm": validate_macroeconomia_trm,
@@ -56,6 +60,7 @@ __all__ = [
     "ValidationResult",
     "validate_agro_eva",
     "validate_calidad_aire",
+    "validate_delincuencia_delitos_sexuales",
     "validate_delincuencia_homicidios",
     "validate_delincuencia_homicidios_transito",
     "validate_delincuencia_hurto_modalidades",
