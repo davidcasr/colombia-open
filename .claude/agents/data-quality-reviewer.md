@@ -61,6 +61,11 @@ reportas si pasa o qué falta.
    - ¿`docs/roadmap/roadmap.md` tiene la fila marcada como implementada con link al
      extractor?
    - ¿`src/colombia_open/datasets.py::Dataset` incluye el dataset nuevo?
+   - ¿Existe `examples/notebooks/NN_{dataset}.ipynb`, sin outputs, que
+     cargue el dataset y tenga fila en `examples/notebooks/README.md`?
+     ¿Sus celdas se ejecutaron contra datos reales? (`python
+     scripts/check_example_notebooks.py` cubre lo estructural, no si el
+     análisis tiene sentido.)
 
 6. **Gates automatizados** — corre y reporta el resultado real, no lo
    infieras:

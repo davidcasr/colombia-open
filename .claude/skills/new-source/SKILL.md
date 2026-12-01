@@ -129,7 +129,26 @@ Como mínimo (ver los tests de `divipola` como plantilla):
    `src/colombia_open/datasets.py::Dataset`.
 3. Marca la fila correspondiente en `docs/roadmap/roadmap.md` como implementada, con
    link al extractor (mismo formato que la fila de geografía).
-4. Corre `make check` completo — build, verify, test, lint, format-check,
+4. **Notebook de ejemplo — obligatorio, mismo PR que el dataset.**
+   `examples/notebooks/NN_{dataset}.ipynb` (siguiente número libre) +
+   su fila con badge de Colab en `examples/notebooks/README.md`. Usa el
+   notebook más reciente como plantilla (`13_rethus.ipynb`,
+   `14_agro_eva.ipynb`): intro con la advertencia principal del dataset →
+   setup `!pip install -q colombia-open` → carga con
+   `hub.load_polars("{dataset}")` → esquema resumido → 2-4 análisis reales
+   (incluido un join con otro dataset si aplica) → una sección sobre su
+   limitación más importante → limitaciones con link a
+   `docs/datasets/{dataset}.md`.
+   - **Ejecuta cada celda de análisis contra datos reales** antes de
+     versionar (si el dataset aún no está en un release, contra el
+     parquet generado por el build). Si un resultado luce raro, investígalo
+     y documéntalo — así salieron los años parciales 2006/2018 de
+     `agro_eva`.
+   - Versiónalo **sin outputs**: se ejecuta en Colab contra el bundle vivo.
+   - `scripts/check_example_notebooks.py` (en `make doctor` y en
+     `tests/scripts/`, o sea en CI) falla si el notebook falta, no carga
+     su dataset, tiene outputs o no está en el README.
+5. Corre `make check` completo — build, verify, test, lint, format-check,
    typecheck, sec. Todo verde antes de considerar la fuente terminada.
 
 ## No hagas esto
@@ -139,5 +158,8 @@ Como mínimo (ver los tests de `divipola` como plantilla):
 - No le pongas scraping HTML a una fuente que tiene API JSON o descarga
   directa — verifica eso primero.
 - No marques una fuente como lista sin correr `make check` completo.
+- No dejes el notebook de ejemplo "para otro PR", y no agregues el
+  dataset a `KNOWN_MISSING` de `scripts/check_example_notebooks.py` para
+  pasar el gate — esa lista es deuda previa, solo se vacía.
 - No asumas la licencia de una fuente — verifícala en el portal real y,
   si es ambigua, pregunta antes de publicar (ver `docs/licenses/data_licenses.md`).
