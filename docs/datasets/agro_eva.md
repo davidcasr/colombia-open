@@ -90,6 +90,13 @@ eva = hub.load_polars("agro_eva")
 
 ## Limitaciones conocidas
 
+- **2006 y 2018 son años parciales** (serie MinAgricultura, verificado
+  2026-11-28). 2006 solo trae el semestre B (`2006B`: 4072 filas, sin
+  `2006A` ni periodo anual — así que tampoco hay cultivos permanentes como
+  el café). A 2018 le falta el semestre B (solo `2018` y `2018A`). Sumar
+  producción o área de esos años por cultivo transitorio subestima el año
+  completo — ej. papa 2018: 2.2 M t, contra ~3.7 M t en 2017. Antes de
+  comparar totales anuales, filtra a años con todos sus periodos.
 - **Dos series, dos metodologías.** La transición MinAgricultura → UPRA en
   2019 cambia la taxonomía de cultivos. Un salto en 2018→2019 puede ser
   metodológico, no agronómico — compara con cuidado a través de ese corte y

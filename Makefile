@@ -11,6 +11,7 @@ bootstrap:
 doctor:
 	$(PYTHON) -m pip check
 	$(PYTHON) scripts/check_validation_registration.py
+	$(PYTHON) scripts/check_example_notebooks.py
 
 extract:
 	$(PYTHON) -m src.extractors.divipola_extractor
