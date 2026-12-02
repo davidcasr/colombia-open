@@ -35,7 +35,10 @@ from .exceptions import (
 )
 from .resolve import NameQuery, resolve_municipio_names
 
-JoinStrategy = Literal["inner", "left", "right", "full", "semi", "anti", "cross", "outer"]
+_PolarsJoinStrategy = Literal["inner", "left", "right", "full", "semi", "anti", "cross"]
+# "outer" se sigue aceptando por retrocompatibilidad de `cross_view()`, pero
+# polars 2 lo eliminó (alias de "full" desde polars 1.0): se traduce antes del join.
+JoinStrategy = _PolarsJoinStrategy | Literal["outer"]
 _DF_CACHE_MAXSIZE = 8
 
 
@@ -231,6 +234,7 @@ class ColombiaOpen:
     ) -> pl.DataFrame:
         if not dataset_names:
             raise ColombiaOpenDatasetError("cross_view() necesita al menos un dataset")
+        polars_how: _PolarsJoinStrategy = "full" if how == "outer" else how
         result = self.load_polars(dataset_names[0])
         for name in dataset_names[1:]:
             other = self.load_polars(name)
@@ -239,7 +243,7 @@ class ColombiaOpen:
                 raise ColombiaOpenDatasetError(
                     f"No se puede cruzar por '{on}': no está en ambos datasets"
                 )
-            result = result.join(other, on=join_cols, how=how)
+            result = result.join(other, on=join_cols, how=polars_how)
         return result
 
     def resolve_municipios(
