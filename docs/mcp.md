@@ -103,10 +103,20 @@ cualquier query que:
   inofensivo, hábito común al escribir SQL, se tolera).
 - Exceda 10,000 caracteres.
 
-No hace falta validar "a mano" que las tablas referenidas en el `FROM`
-sean datasets reales — el `SQLContext` solo tiene registrados los
-datasets del catálogo, así que referenciar cualquier otra cosa falla
-naturalmente con un error de "tabla no encontrada" del propio motor.
+**Segunda capa, en el motor (polars 2+):** polars 2 empezó a resolver un
+path entre comillas en el `FROM` (`SELECT * FROM '/ruta/secreto.csv'`)
+como lectura de archivo — sin ninguna función `read_*` que la lista de
+bloqueo pueda ver. Por eso el `SQLContext` se construye con
+`allow_file_reads=False, allow_file_writes=False` cuando la versión de
+polars instalada lo soporta (polars 1.x no tiene esos parámetros, pero
+tampoco resuelve paths en `FROM`). Con eso el propio motor rechaza toda
+lectura/escritura de disco fuera de las tablas registradas; ver
+`test_sql_context_blocks_file_reads_at_engine_level`.
+
+Con eso, no hace falta validar "a mano" que las tablas referenciadas en
+el `FROM` sean datasets reales — el `SQLContext` solo tiene registrados
+los datasets del catálogo, así que referenciar cualquier otra cosa falla
+con un error del propio motor.
 
 ### Límites conocidos
 

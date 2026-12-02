@@ -34,6 +34,7 @@ configura como comando.
 
 from __future__ import annotations
 
+import inspect
 import re
 from typing import Any
 
@@ -74,6 +75,21 @@ _FORBIDDEN_SQL_TOKENS = (
     "create ",
     "drop ",
     ";",
+)
+
+
+# Defensa en el motor (además de la lista de bloqueo de arriba): polars 2
+# agregó `allow_file_reads`/`allow_file_writes` a `SQLContext`, y también
+# empezó a resolver un path entre comillas en `FROM` (`SELECT * FROM
+# '/ruta/secreto.csv'`) como lectura de archivo — algo que la lista de
+# bloqueo por nombre de función no ve. Con ambos en False el motor rechaza
+# toda lectura/escritura de disco fuera de las tablas registradas. polars
+# 1.x no tiene esos parámetros (ni lee paths en `FROM`), así que solo se
+# pasan si existen — el rango soportado es `polars>=1.9,<3`.
+_SQL_FILE_ACCESS_KWARGS: dict[str, bool] = (
+    {"allow_file_reads": False, "allow_file_writes": False}
+    if "allow_file_reads" in inspect.signature(pl.SQLContext.__init__).parameters
+    else {}
 )
 
 
@@ -120,7 +136,7 @@ def _build_sql_context(hub: ColombiaOpen) -> pl.SQLContext[pl.LazyFrame]:
     # memoria, no los datos en disco — pero no hay razón para compartir
     # estado entre queries.
     tables = {name: pl.scan_parquet(hub.get_output_path(name)) for name in hub.list_datasets()}
-    return pl.SQLContext(tables, eager=False)
+    return pl.SQLContext(tables, eager=False, **_SQL_FILE_ACCESS_KWARGS)
 
 
 def _jsonify(df: pl.DataFrame) -> list[dict[str, Any]]:

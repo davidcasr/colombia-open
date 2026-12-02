@@ -8,6 +8,7 @@ from colombia_open.exceptions import ColombiaOpenDatasetError
 from colombia_open.mcp_server import (
     DEFAULT_LIMIT,
     McpQueryError,
+    _build_sql_context,
     _describe_dataset_impl,
     _list_datasets_impl,
     _query_impl,
@@ -234,3 +235,16 @@ def test_query_impl_rejects_arbitrary_file_read_end_to_end(hub, tmp_path):
         except Exception:  # cualquier rechazo/error del motor es correcto aquí
             continue
         assert "SECRETO" not in json.dumps(result), sql
+
+
+def test_sql_context_blocks_file_reads_at_engine_level(hub, tmp_path):
+    """Segunda capa, independiente de `_validate_sql()`: en polars 2 el propio
+    `SQLContext` se construye con `allow_file_reads=False`, así que un path
+    entre comillas en `FROM` (que la lista de bloqueo por nombre no ve) no
+    llega a leer el archivo. En polars 1.x el motor no resuelve paths en
+    `FROM`, así que el resultado esperado es el mismo: error, nunca el dato."""
+    secret = tmp_path / "secret.csv"
+    secret.write_text("a\nSECRETO\n", encoding="utf-8")
+    ctx = _build_sql_context(hub)
+    with pytest.raises(Exception):  # noqa: B017 — cualquier rechazo del motor sirve
+        ctx.execute(f"SELECT * FROM '{secret.as_posix()}'", eager=True)

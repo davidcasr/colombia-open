@@ -4,7 +4,7 @@ import polars as pl
 import pytest
 
 import colombia_open.core as core_module
-from colombia_open import ColombiaOpen
+from colombia_open import ColombiaOpen, Dataset
 from colombia_open.exceptions import ColombiaOpenDatasetError, ColombiaOpenOutputError
 
 
@@ -99,6 +99,16 @@ def test_cross_view_joins_on_shared_key(catalog_dir):
     joined = hub.cross_view(["municipios", "departamentos"], on="cod_dpto")
     assert "nombre_dpto" in joined.columns
     assert "nombre_mpio" in joined.columns
+
+
+def test_cross_view_accepts_legacy_outer_as_full(catalog_dir):
+    """polars 2 eliminó `how="outer"`; `cross_view()` lo sigue aceptando
+    (API pública) y lo traduce a "full" — mismo resultado."""
+    hub = ColombiaOpen(data_dir=catalog_dir)
+    names: list[str | Dataset] = ["municipios", "departamentos"]
+    outer = hub.cross_view(names, on="cod_dpto", how="outer")
+    full = hub.cross_view(names, on="cod_dpto", how="full")
+    assert outer.equals(full)
 
 
 def test_find_dev_catalog_does_not_walk_past_editable_install_depth(tmp_path, monkeypatch):
