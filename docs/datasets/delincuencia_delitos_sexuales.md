@@ -119,6 +119,16 @@ desde 2018.
 - **Valores de `sexo` sin homologar.** "NO REPORTA", "SIN ESTABLECER" y
   nulo se publican tal cual la fuente, sin fusionarlos — eso sería una
   decisión de interpretación que no le corresponde al dataset.
+- **La codificación del sexo desconocido cambia en el tiempo** (verificado
+  2026-12-01): desde 2024 la fuente usa "SIN ESTABLECER"; entre 2015 y 2023
+  solo nulo; antes de 2015, una mezcla de los tres. Para una serie de esa
+  categoría, agrupa los tres valores.
+- **El día 1 de cada mes está inflado** (verificado 2026-12-01): acumula
+  30246 víctimas en toda la serie, contra una mediana de 14472 entre los
+  días 2 y 28; el 1 de enero es el más alto (4948). Está igual en la fuente
+  cruda. Es un patrón típico de fechas aproximadas, pero la fuente no
+  documenta la causa — evita el análisis diario y agrega por mes o por año
+  (enero también puede estar afectado).
 - **Agregación respecto a la fuente cruda**: 454111 filas crudas colapsan
   a ~299506 filas publicadas. Para el total de víctimas, suma `cantidad` —
   no cuentes filas.

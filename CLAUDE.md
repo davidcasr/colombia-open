@@ -23,7 +23,8 @@ last_updated: 2026-10-17
 **Nunca** implementes dos fuentes nuevas en la misma sesión, y **nunca**
 dejes una fuente a medias (extractor sin validación, o validación sin
 tests). Cada fuente se implementa de punta a punta — extractor + builder +
-validación + registro + tests + docs — antes de tocar la siguiente.
+validación + registro + tests + docs + notebook de ejemplo — antes de
+tocar la siguiente.
 
 Si estás retomando una sesión y no es obvio qué sigue: corre `/next-source`.
 Lee `docs/roadmap/roadmap.md` primero — ahí está la tabla completa de fuentes mapeadas
@@ -67,7 +68,7 @@ make typecheck    # mypy
 make sec          # bandit
 make audit        # pip-audit
 make check        # build + verify + test + lint + format-check + typecheck + sec
-make doctor       # gates anti-drift (hoy: check_validation_registration.py)
+make doctor       # gates anti-drift (check_validation_registration.py, check_example_notebooks.py)
 ```
 
 > **Entorno Windows**: usa `uv venv --python 3.11 .venv` (no 3.12/3.14 —
@@ -142,6 +143,10 @@ Dev: pytest, mypy (strict), ruff, bandit, pip-audit, pre-commit.
 4. Corre `make check` — todo verde antes de considerar la fuente lista.
 5. Documenta en `docs/datasets/{name}.md` y marca la fila en `docs/roadmap/roadmap.md`.
 6. Agrega el dataset al enum `src/colombia_open/datasets.py::Dataset`.
+7. Crea su notebook de ejemplo `examples/notebooks/NN_{name}.ipynb` (sin
+   outputs, celdas probadas contra datos reales) y su fila en
+   `examples/notebooks/README.md` — **en el mismo PR, no después**.
+   `scripts/check_example_notebooks.py` lo exige en `make doctor` y en CI.
 
 ## Dónde ir según tu tarea
 
