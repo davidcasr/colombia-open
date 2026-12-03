@@ -3,6 +3,11 @@
 todos los datasets deben estar en status "ok". Con `--require-live`, además
 rechaza cualquier dataset en `source_mode="fallback"` — ese es el gate que
 usa CI antes de publicar (ver `.github/workflows/pipeline-check.yml`).
+
+Cuando un dataset no está en `live`, imprime también el `source_detail` de su
+`data/staging/{dataset}.metadata.json` — ahí el extractor deja la excepción
+que lo hizo caer a fallback. Sin eso, el log de CI solo dice "fallback" y no
+hay cómo saber si fue un timeout, un 4xx o un archivo corrupto.
 """
 
 from __future__ import annotations
@@ -14,6 +19,18 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT_DIR / "data" / "normalized" / "dataset_catalog.json"
+STAGING_DIR = ROOT_DIR / "data" / "staging"
+
+
+def staging_source_detail(dataset: str, staging_dir: Path | None = None) -> str | None:
+    """`source_detail` del metadata.json de staging de `dataset`, o None si
+    no existe o no se puede leer. Solo diagnóstico: nunca cambia el veredicto."""
+    path = (staging_dir or STAGING_DIR) / f"{dataset}.metadata.json"
+    try:
+        detail = json.loads(path.read_text(encoding="utf-8")).get("source_detail")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return detail if isinstance(detail, str) and detail else None
 
 
 def main() -> int:
@@ -47,6 +64,9 @@ def main() -> int:
             had_errors = True
         elif args.require_live and source_mode != "live":
             print(f"[ERROR] {name}: source_mode={source_mode}, se requiere 'live' para publicar")
+            detail = staging_source_detail(name)
+            if detail is not None:
+                print(f"    source_detail: {detail}")
             had_errors = True
         else:
             print(f"[OK] {name}: status=ok source_mode={source_mode}")
