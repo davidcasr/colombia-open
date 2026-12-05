@@ -81,6 +81,27 @@ def test_normalize_keeps_null_nombre_instead_of_inventing_a_value():
     assert df["nombre"].to_list() == [None]
 
 
+def test_normalize_mixed_nombre_with_gaps_stays_null_not_nan():
+    # El caso real: POI con y sin nombre en la misma corrida. Con pandas 3 la
+    # columna se infiere como dtype `str` y el hueco sale como NaN (float),
+    # que polars rechaza en una columna String — el release v0.18.1 cayó a
+    # fallback por esto. Este test lo detecta con pandas 3 (el que instala CI).
+    rows = [
+        {
+            "osm_id": osm_id,
+            "categoria": "comercio",
+            "subcategoria": "supermarket",
+            "nombre": nombre,
+            "lon": -74.060183,
+            "lat": 4.726381,
+        }
+        for osm_id, nombre in [(1, "Carulla"), (2, None), (3, "Éxito")]
+    ]
+    df, _sin_municipio, _duplicates = _normalize(rows, _fallback_municipios_geometria())
+    assert df["nombre"].to_list() == ["Carulla", None, "Éxito"]
+    assert df["nombre"].null_count() == 1
+
+
 def test_normalize_empty_input_returns_empty_frame_with_schema():
     df, sin_municipio, duplicates = _normalize([], _fallback_municipios_geometria())
     assert df.height == 0
