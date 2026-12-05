@@ -313,6 +313,17 @@ def _municipios_geodataframe(municipios_geometria: pl.DataFrame) -> gpd.GeoDataF
     return gpd.GeoDataFrame(pdf[["cod_dpto", "cod_mpio"]], geometry=geometry, crs="EPSG:4326")
 
 
+def _text_values(column: Any) -> list[str | None]:
+    """Valores de una columna de texto de pandas como `str | None`.
+
+    pandas 3 infiere el dtype `str` para columnas de texto con huecos y los
+    devuelve como `NaN` (float) en `.tolist()`; con pandas 2 salían como
+    `None`. polars rechaza ese `NaN` en una columna `String` (TypeError), y
+    como TypeError está en EXPECTED_FETCH_FAILURES, el extractor caía a
+    fallback en silencio. Se normaliza cualquier faltante a `None`."""
+    return [value if isinstance(value, str) else None for value in column.tolist()]
+
+
 def _normalize(
     poi_rows: list[dict[str, Any]], municipios_geometria: pl.DataFrame
 ) -> tuple[pl.DataFrame, int, int]:
@@ -344,11 +355,11 @@ def _normalize(
     df = pl.DataFrame(
         {
             "osm_id": matched["osm_id"].astype("int64").tolist(),
-            "categoria": matched["categoria"].tolist(),
-            "subcategoria": matched["subcategoria"].tolist(),
-            "nombre": matched["nombre"].tolist(),
-            "cod_dpto": matched["cod_dpto"].tolist(),
-            "cod_mpio": matched["cod_mpio"].tolist(),
+            "categoria": _text_values(matched["categoria"]),
+            "subcategoria": _text_values(matched["subcategoria"]),
+            "nombre": _text_values(matched["nombre"]),
+            "cod_dpto": _text_values(matched["cod_dpto"]),
+            "cod_mpio": _text_values(matched["cod_mpio"]),
             "longitud": matched.geometry.x.tolist(),
             "latitud": matched.geometry.y.tolist(),
         },
