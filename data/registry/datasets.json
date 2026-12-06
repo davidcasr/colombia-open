@@ -198,6 +198,27 @@
     "update_frequency": "Mensual",
     "update_frequency_source": "Metadata 'Frecuencia de Actualización' del dataset en datos.gov.co (verificada 2026-11-30)"
   },
+  "delincuencia_violencia_intrafamiliar": {
+    "description": "Víctimas de violencia intrafamiliar (maltrato físico o psicológico a un miembro del núcleo familiar — art. 229 del Código Penal) por municipio, día y zona, 2003 a la fecha (MinDefensa / Policía Nacional).",
+    "extractor": "src/extractors/delincuencia_violencia_intrafamiliar_extractor.py",
+    "source_name": "MinDefensa / Policía Nacional — Violencia intrafamiliar (vía datos.gov.co)",
+    "join_keys": ["cod_mpio", "cod_dpto", "anio", "fecha"],
+    "references": {
+      "cod_mpio": "municipios"
+    },
+    "expected_record_count": 570604,
+    "outputs": {
+      "parquet": "data/normalized/delincuencia_violencia_intrafamiliar.parquet",
+      "json": "data/normalized/delincuencia_violencia_intrafamiliar.json"
+    },
+    "usage_examples": {
+      "python": "from colombia_open import ColombiaOpen\n\nhub = ColombiaOpen()\ndf = hub.load_polars('delincuencia_violencia_intrafamiliar')",
+      "cli": "colombia-open path delincuencia_violencia_intrafamiliar --output parquet"
+    },
+    "documentation": "docs/datasets/delincuencia_violencia_intrafamiliar.md",
+    "update_frequency": "Mensual",
+    "update_frequency_source": "Metadata 'Frecuencia de Actualización' del dataset en datos.gov.co (verificada 2026-12-06)"
+  },
   "municipios_geometria": {
     "description": "Geometría de polígonos municipales (IGAC), simplificada, con área geodésica — segunda iteración de `divipola`/`municipios`.",
     "extractor": "src/extractors/municipios_geometria_extractor.py",

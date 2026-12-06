@@ -1,6 +1,7 @@
 """Validaciones del dominio delincuencia: hurto a personas, lesiones
 personales, hurto por modalidades, homicidios, homicidios en accidente de
-tránsito y delitos sexuales por municipio y día (Policía Nacional)."""
+tránsito, delitos sexuales y violencia intrafamiliar por municipio y día
+(Policía Nacional)."""
 
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ from ._constants import (
     EXPECTED_DELINCUENCIA_HURTO_MODALIDADES_MIN_COUNT,
     EXPECTED_DELINCUENCIA_HURTO_PERSONAS_MIN_COUNT,
     EXPECTED_DELINCUENCIA_LESIONES_PERSONALES_MIN_COUNT,
+    EXPECTED_DELINCUENCIA_VIOLENCIA_INTRAFAMILIAR_MIN_COUNT,
 )
 from ._helpers import (
     duplicate_count_multi,
@@ -64,6 +66,14 @@ _DELITOS_SEXUALES_REQUIRED_COLUMNS = [
     "cod_dpto",
     "cantidad",
     *_DELITOS_SEXUALES_PRIMARY_KEY,
+]
+
+_VIOLENCIA_INTRAFAMILIAR_PRIMARY_KEY = ["fecha", "cod_mpio", "zona"]
+_VIOLENCIA_INTRAFAMILIAR_REQUIRED_COLUMNS = [
+    "anio",
+    "cod_dpto",
+    "cantidad",
+    *_VIOLENCIA_INTRAFAMILIAR_PRIMARY_KEY,
 ]
 
 
@@ -379,6 +389,41 @@ def validate_delincuencia_delitos_sexuales(
     )
     return ValidationResult(
         dataset="delincuencia_delitos_sexuales",
+        status="error" if errors else "ok",
+        record_count=df.height,
+        errors=errors,
+        warnings=warnings,
+    )
+
+
+def validate_delincuencia_violencia_intrafamiliar(
+    df: pl.DataFrame,
+    metadata: dict[str, Any] | None = None,
+    *,
+    references: dict[str, set[str]] | None = None,
+) -> ValidationResult:
+    """Clave `(fecha, cod_mpio, zona)` — mismo patrón que delitos sexuales,
+    sin `sexo` (la fuente no lo trae)."""
+    missing = missing_columns(df, _VIOLENCIA_INTRAFAMILIAR_REQUIRED_COLUMNS)
+    if missing:
+        return ValidationResult(
+            dataset="delincuencia_violencia_intrafamiliar",
+            status="error",
+            record_count=df.height,
+            errors=[f"faltan columnas requeridas: {missing}"],
+            warnings=[],
+        )
+
+    errors, warnings = _check_common(
+        df,
+        metadata,
+        references,
+        primary_key=_VIOLENCIA_INTRAFAMILIAR_PRIMARY_KEY,
+        min_live_count=EXPECTED_DELINCUENCIA_VIOLENCIA_INTRAFAMILIAR_MIN_COUNT,
+        doc="docs/datasets/delincuencia_violencia_intrafamiliar.md",
+    )
+    return ValidationResult(
+        dataset="delincuencia_violencia_intrafamiliar",
         status="error" if errors else "ok",
         record_count=df.height,
         errors=errors,

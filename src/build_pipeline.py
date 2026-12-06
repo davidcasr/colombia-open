@@ -37,6 +37,9 @@ from src.extractors.delincuencia_hurto_personas_extractor import (
 from src.extractors.delincuencia_lesiones_personales_extractor import (
     DelincuenciaLesionesPersonalesExtractor,
 )
+from src.extractors.delincuencia_violencia_intrafamiliar_extractor import (
+    DelincuenciaViolenciaIntrafamiliarExtractor,
+)
 from src.extractors.demografia_extractor import DemografiaExtractor
 from src.extractors.divipola_extractor import DivipolaExtractor
 from src.extractors.educacion_establecimientos_extractor import (
@@ -57,6 +60,7 @@ from src.validation import (
     validate_delincuencia_hurto_modalidades,
     validate_delincuencia_hurto_personas,
     validate_delincuencia_lesiones_personales,
+    validate_delincuencia_violencia_intrafamiliar,
     validate_demografia,
     validate_departamentos,
     validate_educacion_establecimientos,
@@ -265,6 +269,25 @@ def build() -> list[dict[str, Any]]:
             spec=registry["delincuencia_delitos_sexuales"],
             extraction_metadata=sexuales_staging_metadata,
             validation_result=sexuales_validation,
+        )
+    )
+
+    # --- delincuencia_violencia_intrafamiliar: 1:1 desde staging (el
+    # extractor ya agrega las filas repetidas por (fecha, municipio, zona)),
+    # sin derive_* ---
+    vif_extraction = DelincuenciaViolenciaIntrafamiliarExtractor().run()
+    vif_staging_metadata = vif_extraction.to_staging_metadata()
+    vif_df = vif_extraction.dataframe
+    vif_validation = validate_delincuencia_violencia_intrafamiliar(
+        vif_df, vif_staging_metadata, references={"cod_mpio": valid_mpio_codes}
+    )
+    write_parquet_atomic(vif_df, NORMALIZED_DIR / "delincuencia_violencia_intrafamiliar.parquet")
+    write_json_atomic(vif_df, NORMALIZED_DIR / "delincuencia_violencia_intrafamiliar.json")
+    catalog_entries.append(
+        build_catalog_entry(
+            spec=registry["delincuencia_violencia_intrafamiliar"],
+            extraction_metadata=vif_staging_metadata,
+            validation_result=vif_validation,
         )
     )
 

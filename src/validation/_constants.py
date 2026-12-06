@@ -94,6 +94,10 @@ EXPECTED_DELINCUENCIA_HOMICIDIOS_TRANSITO_MIN_COUNT = 90_000
 # sexo) (confirmado en vivo 2026-11-30, de 454111 filas crudas y 456220
 # víctimas, 2 de ellas sin municipio real).
 EXPECTED_DELINCUENCIA_DELITOS_SEXUALES_MIN_COUNT = 260_000
+# 570604 filas tras agregar filas repetidas por (fecha, municipio, zona)
+# (confirmado en vivo 2026-12-06, de 679674 filas crudas y 1659791
+# víctimas, 2 de ellas sin municipio real).
+EXPECTED_DELINCUENCIA_VIOLENCIA_INTRAFAMILIAR_MIN_COUNT = 500_000
 
 # RETHUS (MinSalud). 90297 filas confirmadas en vivo 2026-11-24 (92373
 # crudas, menos 2076 excluidas por "SIN INFORMACION" en departamento y
