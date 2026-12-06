@@ -9,6 +9,7 @@ from src.validation import (
     validate_delincuencia_hurto_modalidades,
     validate_delincuencia_hurto_personas,
     validate_delincuencia_lesiones_personales,
+    validate_delincuencia_violencia_intrafamiliar,
 )
 
 
@@ -637,5 +638,98 @@ def test_validate_delitos_sexuales_fallback_adds_warning():
     result = validate_delincuencia_delitos_sexuales(
         _delitos_sexuales_df(), {"source_mode": "fallback"}
     )
+    assert result.status == "ok"
+    assert any("fallback" in w for w in result.warnings)
+
+
+# --- delincuencia_violencia_intrafamiliar ---
+
+
+def _vif_df() -> pl.DataFrame:
+    return pl.DataFrame(
+        {
+            "fecha": [datetime.date(2025, 3, 14)] * 3,
+            "anio": [2025, 2025, 2025],
+            "cod_dpto": ["05", "05", "11"],
+            "nombre_dpto": ["ANTIOQUIA", "ANTIOQUIA", "BOGOTA D.C."],
+            "cod_mpio": ["05001", "05001", "11001"],
+            "nombre_mpio": ["MEDELLIN", "MEDELLIN", "BOGOTA D.C."],
+            "zona": ["URBANA", "RURAL", "URBANA"],
+            "cantidad": [12, 1, 101],
+        }
+    )
+
+
+def test_validate_vif_ok():
+    result = validate_delincuencia_violencia_intrafamiliar(
+        _vif_df(), references={"cod_mpio": {"05001", "11001"}}
+    )
+    assert result.status == "ok"
+    assert result.record_count == 3
+    assert result.errors == []
+    assert result.warnings == []
+
+
+def test_validate_vif_detects_duplicate_primary_key():
+    df = pl.concat([_vif_df(), _vif_df().head(1)])
+    result = validate_delincuencia_violencia_intrafamiliar(df)
+    assert result.status == "error"
+    assert any("duplicada" in e for e in result.errors)
+
+
+def test_validate_vif_same_day_mpio_different_zona_is_not_duplicate():
+    result = validate_delincuencia_violencia_intrafamiliar(_vif_df().head(2))
+    assert result.status == "ok"
+
+
+def test_validate_vif_detects_bad_code_width():
+    df = _vif_df().with_columns(pl.Series("cod_mpio", ["5001", "05001", "11001"]))
+    result = validate_delincuencia_violencia_intrafamiliar(df)
+    assert result.status == "error"
+    assert any("5 dígitos" in e for e in result.errors)
+
+
+def test_validate_vif_detects_mpio_not_matching_dpto():
+    df = _vif_df().with_columns(pl.Series("cod_dpto", ["05", "05", "05"]))
+    result = validate_delincuencia_violencia_intrafamiliar(df)
+    assert result.status == "error"
+    assert any("no empieza por su cod_dpto" in e for e in result.errors)
+
+
+def test_validate_vif_detects_non_positive_cantidad():
+    df = _vif_df().with_columns(pl.Series("cantidad", [4, 0, -1]))
+    result = validate_delincuencia_violencia_intrafamiliar(df)
+    assert result.status == "error"
+    assert any("> 0" in e for e in result.errors)
+
+
+def test_validate_vif_orphan_mpio_is_warning_not_error():
+    result = validate_delincuencia_violencia_intrafamiliar(
+        _vif_df(), references={"cod_mpio": {"05001"}}
+    )
+    assert result.status == "ok"
+    assert any("no existe en el municipios vigente" in w for w in result.warnings)
+
+
+def test_validate_vif_empty_dataframe_is_error_not_traceback():
+    result = validate_delincuencia_violencia_intrafamiliar(_vif_df().clear())
+    assert result.status == "error"
+    assert any("vacío" in e for e in result.errors)
+
+
+def test_validate_vif_missing_columns_is_error_not_traceback():
+    result = validate_delincuencia_violencia_intrafamiliar(pl.DataFrame({"fecha": []}))
+    assert result.status == "error"
+    assert any("faltan columnas" in e for e in result.errors)
+
+
+def test_validate_vif_live_with_too_few_rows_is_error():
+    result = validate_delincuencia_violencia_intrafamiliar(_vif_df(), {"source_mode": "live"})
+    assert result.status == "error"
+    assert any("incompleto" in e for e in result.errors)
+
+
+def test_validate_vif_fallback_adds_warning():
+    result = validate_delincuencia_violencia_intrafamiliar(_vif_df(), {"source_mode": "fallback"})
     assert result.status == "ok"
     assert any("fallback" in w for w in result.warnings)

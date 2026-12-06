@@ -24,6 +24,9 @@ from ._delincuencia import (
 from ._delincuencia import (
     validate_delincuencia_lesiones_personales as validate_delincuencia_lesiones_personales,
 )
+from ._delincuencia import (
+    validate_delincuencia_violencia_intrafamiliar as validate_delincuencia_violencia_intrafamiliar,
+)
 from ._demografia import validate_demografia as validate_demografia
 from ._educacion import validate_educacion_establecimientos as validate_educacion_establecimientos
 from ._educacion import validate_educacion_saber11 as validate_educacion_saber11
@@ -48,6 +51,7 @@ VALIDATORS: dict[str, Callable[..., ValidationResult]] = {
     "delincuencia_homicidios": validate_delincuencia_homicidios,
     "delincuencia_homicidios_transito": validate_delincuencia_homicidios_transito,
     "delincuencia_delitos_sexuales": validate_delincuencia_delitos_sexuales,
+    "delincuencia_violencia_intrafamiliar": validate_delincuencia_violencia_intrafamiliar,
     "infraestructura_poi": validate_infraestructura_poi,
     "educacion_saber11": validate_educacion_saber11,
     "macroeconomia_trm": validate_macroeconomia_trm,
@@ -66,6 +70,7 @@ __all__ = [
     "validate_delincuencia_hurto_modalidades",
     "validate_delincuencia_hurto_personas",
     "validate_delincuencia_lesiones_personales",
+    "validate_delincuencia_violencia_intrafamiliar",
     "validate_demografia",
     "validate_departamentos",
     "validate_educacion_establecimientos",
