@@ -9,6 +9,7 @@ from ._calidad_aire import validate_calidad_aire as validate_calidad_aire
 from ._delincuencia import (
     validate_delincuencia_delitos_sexuales as validate_delincuencia_delitos_sexuales,
 )
+from ._delincuencia import validate_delincuencia_extorsion as validate_delincuencia_extorsion
 from ._delincuencia import (
     validate_delincuencia_homicidios as validate_delincuencia_homicidios,
 )
@@ -52,6 +53,7 @@ VALIDATORS: dict[str, Callable[..., ValidationResult]] = {
     "delincuencia_homicidios_transito": validate_delincuencia_homicidios_transito,
     "delincuencia_delitos_sexuales": validate_delincuencia_delitos_sexuales,
     "delincuencia_violencia_intrafamiliar": validate_delincuencia_violencia_intrafamiliar,
+    "delincuencia_extorsion": validate_delincuencia_extorsion,
     "infraestructura_poi": validate_infraestructura_poi,
     "educacion_saber11": validate_educacion_saber11,
     "macroeconomia_trm": validate_macroeconomia_trm,
@@ -65,6 +67,7 @@ __all__ = [
     "validate_agro_eva",
     "validate_calidad_aire",
     "validate_delincuencia_delitos_sexuales",
+    "validate_delincuencia_extorsion",
     "validate_delincuencia_homicidios",
     "validate_delincuencia_homicidios_transito",
     "validate_delincuencia_hurto_modalidades",

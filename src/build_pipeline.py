@@ -24,6 +24,7 @@ from src.extractors.calidad_aire_extractor import CalidadAireExtractor
 from src.extractors.delincuencia_delitos_sexuales_extractor import (
     DelincuenciaDelitosSexualesExtractor,
 )
+from src.extractors.delincuencia_extorsion_extractor import DelincuenciaExtorsionExtractor
 from src.extractors.delincuencia_homicidios_extractor import DelincuenciaHomicidiosExtractor
 from src.extractors.delincuencia_homicidios_transito_extractor import (
     DelincuenciaHomicidiosTransitoExtractor,
@@ -55,6 +56,7 @@ from src.validation import (
     validate_agro_eva,
     validate_calidad_aire,
     validate_delincuencia_delitos_sexuales,
+    validate_delincuencia_extorsion,
     validate_delincuencia_homicidios,
     validate_delincuencia_homicidios_transito,
     validate_delincuencia_hurto_modalidades,
@@ -288,6 +290,24 @@ def build() -> list[dict[str, Any]]:
             spec=registry["delincuencia_violencia_intrafamiliar"],
             extraction_metadata=vif_staging_metadata,
             validation_result=vif_validation,
+        )
+    )
+
+    # --- delincuencia_extorsion: 1:1 desde staging (el extractor ya agrega
+    # las filas repetidas por (fecha, municipio)), sin derive_* ---
+    extorsion_extraction = DelincuenciaExtorsionExtractor().run()
+    extorsion_staging_metadata = extorsion_extraction.to_staging_metadata()
+    extorsion_df = extorsion_extraction.dataframe
+    extorsion_validation = validate_delincuencia_extorsion(
+        extorsion_df, extorsion_staging_metadata, references={"cod_mpio": valid_mpio_codes}
+    )
+    write_parquet_atomic(extorsion_df, NORMALIZED_DIR / "delincuencia_extorsion.parquet")
+    write_json_atomic(extorsion_df, NORMALIZED_DIR / "delincuencia_extorsion.json")
+    catalog_entries.append(
+        build_catalog_entry(
+            spec=registry["delincuencia_extorsion"],
+            extraction_metadata=extorsion_staging_metadata,
+            validation_result=extorsion_validation,
         )
     )
 
