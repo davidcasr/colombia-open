@@ -219,6 +219,27 @@
     "update_frequency": "Mensual",
     "update_frequency_source": "Metadata 'Frecuencia de Actualización' del dataset en datos.gov.co (verificada 2026-12-06)"
   },
+  "delincuencia_extorsion": {
+    "description": "Víctimas de extorsión (constreñir a otro a hacer, tolerar u omitir algo para obtener provecho ilícito — art. 244 del Código Penal) por municipio y día, 2003 a la fecha (MinDefensa / Policía Nacional).",
+    "extractor": "src/extractors/delincuencia_extorsion_extractor.py",
+    "source_name": "MinDefensa / Policía Nacional — Extorsión (vía datos.gov.co)",
+    "join_keys": ["cod_mpio", "cod_dpto", "anio", "fecha"],
+    "references": {
+      "cod_mpio": "municipios"
+    },
+    "expected_record_count": 99807,
+    "outputs": {
+      "parquet": "data/normalized/delincuencia_extorsion.parquet",
+      "json": "data/normalized/delincuencia_extorsion.json"
+    },
+    "usage_examples": {
+      "python": "from colombia_open import ColombiaOpen\n\nhub = ColombiaOpen()\ndf = hub.load_polars('delincuencia_extorsion')",
+      "cli": "colombia-open path delincuencia_extorsion --output parquet"
+    },
+    "documentation": "docs/datasets/delincuencia_extorsion.md",
+    "update_frequency": "Mensual",
+    "update_frequency_source": "Metadata 'Frecuencia de Actualización' del dataset en datos.gov.co (verificada 2026-12-08)"
+  },
   "municipios_geometria": {
     "description": "Geometría de polígonos municipales (IGAC), simplificada, con área geodésica — segunda iteración de `divipola`/`municipios`.",
     "extractor": "src/extractors/municipios_geometria_extractor.py",

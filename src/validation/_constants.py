@@ -98,6 +98,10 @@ EXPECTED_DELINCUENCIA_DELITOS_SEXUALES_MIN_COUNT = 260_000
 # (confirmado en vivo 2026-12-06, de 679674 filas crudas y 1659791
 # víctimas, 2 de ellas sin municipio real).
 EXPECTED_DELINCUENCIA_VIOLENCIA_INTRAFAMILIAR_MIN_COUNT = 500_000
+# 99807 filas tras agregar filas repetidas por (fecha, municipio)
+# (confirmado en vivo 2026-12-08, de 133833 filas crudas y 133833
+# víctimas, 5 de ellas sin municipio real).
+EXPECTED_DELINCUENCIA_EXTORSION_MIN_COUNT = 85_000
 
 # RETHUS (MinSalud). 90297 filas confirmadas en vivo 2026-11-24 (92373
 # crudas, menos 2076 excluidas por "SIN INFORMACION" en departamento y

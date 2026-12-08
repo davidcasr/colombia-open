@@ -1,7 +1,7 @@
 """Validaciones del dominio delincuencia: hurto a personas, lesiones
 personales, hurto por modalidades, homicidios, homicidios en accidente de
-tránsito, delitos sexuales y violencia intrafamiliar por municipio y día
-(Policía Nacional)."""
+tránsito, delitos sexuales, violencia intrafamiliar y extorsión por
+municipio y día (Policía Nacional)."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import polars as pl
 from ._constants import (
     DELINCUENCIA_LOW_MPIO_COVERAGE_RATIO,
     EXPECTED_DELINCUENCIA_DELITOS_SEXUALES_MIN_COUNT,
+    EXPECTED_DELINCUENCIA_EXTORSION_MIN_COUNT,
     EXPECTED_DELINCUENCIA_HOMICIDIOS_MIN_COUNT,
     EXPECTED_DELINCUENCIA_HOMICIDIOS_TRANSITO_MIN_COUNT,
     EXPECTED_DELINCUENCIA_HURTO_MODALIDADES_MIN_COUNT,
@@ -424,6 +425,41 @@ def validate_delincuencia_violencia_intrafamiliar(
     )
     return ValidationResult(
         dataset="delincuencia_violencia_intrafamiliar",
+        status="error" if errors else "ok",
+        record_count=df.height,
+        errors=errors,
+        warnings=warnings,
+    )
+
+
+def validate_delincuencia_extorsion(
+    df: pl.DataFrame,
+    metadata: dict[str, Any] | None = None,
+    *,
+    references: dict[str, set[str]] | None = None,
+) -> ValidationResult:
+    """Mismo esquema y clave que hurto a personas y homicidios en accidente
+    de tránsito: `(fecha, cod_mpio)`."""
+    missing = missing_columns(df, _HURTO_REQUIRED_COLUMNS)
+    if missing:
+        return ValidationResult(
+            dataset="delincuencia_extorsion",
+            status="error",
+            record_count=df.height,
+            errors=[f"faltan columnas requeridas: {missing}"],
+            warnings=[],
+        )
+
+    errors, warnings = _check_common(
+        df,
+        metadata,
+        references,
+        primary_key=_HURTO_PRIMARY_KEY,
+        min_live_count=EXPECTED_DELINCUENCIA_EXTORSION_MIN_COUNT,
+        doc="docs/datasets/delincuencia_extorsion.md",
+    )
+    return ValidationResult(
+        dataset="delincuencia_extorsion",
         status="error" if errors else "ok",
         record_count=df.height,
         errors=errors,
