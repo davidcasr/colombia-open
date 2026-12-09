@@ -268,8 +268,8 @@ directamente `data/normalized/` si ya corriste `make build`.
   paginación por keyset—, API Socrata ya agregada por la fuente,
   shapefile geoespacial, extracto `.osm.pbf` con geoprocesamiento).
 - ✅ [GitHub Releases](https://github.com/davidcasr/colombia-open/releases)
-  publicados (último: `v0.18.0`, bundle de datos con SHA256, incluye
-  diecisiete datasets) — `ColombiaOpen()` descarga y cachea el bundle
+  publicados (último: `v0.19.0`, bundle de datos con SHA256, incluye
+  diecinueve datasets) — `ColombiaOpen()` descarga y cachea el bundle
   automáticamente sin tener que correr el pipeline localmente (ver
   `data_manager.py`). Convención de versionado: `.claude/rules/releases.md`.
 - ✅ **Publicado en [PyPI](https://pypi.org/project/colombia-open/)**
