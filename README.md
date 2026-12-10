@@ -20,13 +20,13 @@ municipios = hub.load_polars("municipios")
 departamentos = hub.load_polars("departamentos")
 ```
 
-> **Proyecto en MVP activo.** Dieciocho fuentes están implementadas de punta a
-> punta, diecinueve datasets publicados (DIVIPOLA: departamentos + municipios,
+> **Proyecto en MVP activo.** Diecinueve fuentes están implementadas de punta a
+> punta, veinte datasets publicados (DIVIPOLA: departamentos + municipios,
 > DANE; geometría municipal, IGAC vía SNR; demografía: proyecciones de
 > población, DANE; educación: establecimientos y Saber 11, MEN/ICFES;
 > seguridad: hurto a personas, lesiones personales, hurto a
 > residencias/comercio, homicidios, homicidios en accidente de tránsito,
-> delitos sexuales, violencia intrafamiliar y extorsión, MinDefensa/Policía; infraestructura: puntos de interés urbanos,
+> delitos sexuales, violencia intrafamiliar, extorsión y secuestro, MinDefensa/Policía; infraestructura: puntos de interés urbanos,
 > OpenStreetMap; macroeconomía: TRM, Superfinanciera; calidad del aire,
 > IDEAM; talento humano en salud, RETHUS/MinSalud; y Evaluaciones
 > Agropecuarias Municipales, MinAgricultura/UPRA). Publicado en
@@ -122,6 +122,7 @@ hub.list_datasets()
 #  "delincuencia_hurto_modalidades", "delincuencia_homicidios",
 #  "delincuencia_homicidios_transito", "delincuencia_delitos_sexuales",
 #  "delincuencia_violencia_intrafamiliar", "delincuencia_extorsion",
+#  "delincuencia_secuestro",
 #  "infraestructura_poi", "macroeconomia_trm", "calidad_aire", "rethus",
 #  "agro_eva"]
 
@@ -174,6 +175,7 @@ colombia-open validate municipios
 | `delincuencia_delitos_sexuales` | Víctimas de delitos sexuales por municipio, día, zona y sexo, 2003 a la fecha | MinDefensa / Policía, vía datos.gov.co | ~299506 | CC BY-SA 4.0 |
 | `delincuencia_violencia_intrafamiliar` | Víctimas de violencia intrafamiliar por municipio, día y zona, 2003 a la fecha | MinDefensa / Policía, vía datos.gov.co | ~570604 | CC BY-SA 4.0 |
 | `delincuencia_extorsion` | Víctimas de extorsión por municipio y día, 2003 a la fecha | MinDefensa / Policía, vía datos.gov.co | ~99807 | CC BY-SA 4.0 |
+| `delincuencia_secuestro` | Víctimas de secuestro simple y extorsivo por municipio, día y tipo, 2003 a la fecha | MinDefensa / Policía, vía datos.gov.co | ~8211 | CC BY-SA 4.0 |
 | `infraestructura_poi` | Puntos de interés urbanos (salud, educación, seguridad, finanzas, religión, gobierno, transporte, comercio) por municipio | OpenStreetMap, vía Geofabrik | ~58028 | ODbL 1.0 |
 | `macroeconomia_trm` | Tasa de Cambio Representativa del Mercado (COP/USD) diaria, 1991 a la fecha | Superintendencia Financiera, vía datos.gov.co | ~8388 | CC BY-SA 4.0 |
 | `calidad_aire` | Contaminantes del Índice de Calidad del Aire (PM10, PM2.5, SO2, O3, NO2, CO) por estación, 2011 a la fecha | IDEAM, vía datos.gov.co | ~8985 | CC BY-SA 4.0 |
@@ -260,9 +262,9 @@ directamente `data/normalized/` si ya corriste `make build`.
 
 ## Estado del proyecto
 
-- ✅ Patrón extractor/builder/validación/registro probado con dieciocho
+- ✅ Patrón extractor/builder/validación/registro probado con diecinueve
   fuentes (DIVIPOLA, geometría municipal IGAC vía SNR, demografía, dos de educación,
-  ocho de delincuencia, POI de OpenStreetMap, TRM, calidad del aire, RETHUS
+  nueve de delincuencia, POI de OpenStreetMap, TRM, calidad del aire, RETHUS
   y EVA) de dominios distintos (API Socrata pequeña, descarga directa de
   Excel, API Socrata grande y paginada —incluida una de 7.1M filas con
   paginación por keyset—, API Socrata ya agregada por la fuente,

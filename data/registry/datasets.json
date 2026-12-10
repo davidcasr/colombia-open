@@ -240,6 +240,27 @@
     "update_frequency": "Mensual",
     "update_frequency_source": "Metadata 'Frecuencia de Actualización' del dataset en datos.gov.co (verificada 2026-12-08)"
   },
+  "delincuencia_secuestro": {
+    "description": "Víctimas de secuestro simple y secuestro extorsivo (arts. 168 y 169 del Código Penal) por municipio, día y tipo de delito, 2003 a la fecha (MinDefensa / Policía Nacional).",
+    "extractor": "src/extractors/delincuencia_secuestro_extractor.py",
+    "source_name": "MinDefensa / Policía Nacional — Secuestro (vía datos.gov.co)",
+    "join_keys": ["cod_mpio", "cod_dpto", "anio", "fecha"],
+    "references": {
+      "cod_mpio": "municipios"
+    },
+    "expected_record_count": 8211,
+    "outputs": {
+      "parquet": "data/normalized/delincuencia_secuestro.parquet",
+      "json": "data/normalized/delincuencia_secuestro.json"
+    },
+    "usage_examples": {
+      "python": "from colombia_open import ColombiaOpen\n\nhub = ColombiaOpen()\ndf = hub.load_polars('delincuencia_secuestro')",
+      "cli": "colombia-open path delincuencia_secuestro --output parquet"
+    },
+    "documentation": "docs/datasets/delincuencia_secuestro.md",
+    "update_frequency": "Mensual",
+    "update_frequency_source": "Metadata 'Frecuencia de Actualización' del dataset en datos.gov.co (verificada 2026-12-10)"
+  },
   "municipios_geometria": {
     "description": "Geometría de polígonos municipales (IGAC), simplificada, con área geodésica — segunda iteración de `divipola`/`municipios`.",
     "extractor": "src/extractors/municipios_geometria_extractor.py",
