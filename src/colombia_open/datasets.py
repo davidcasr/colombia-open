@@ -21,6 +21,7 @@ class Dataset(enum.StrEnum):
     DELINCUENCIA_DELITOS_SEXUALES = "delincuencia_delitos_sexuales"
     DELINCUENCIA_VIOLENCIA_INTRAFAMILIAR = "delincuencia_violencia_intrafamiliar"
     DELINCUENCIA_EXTORSION = "delincuencia_extorsion"
+    DELINCUENCIA_SECUESTRO = "delincuencia_secuestro"
     INFRAESTRUCTURA_POI = "infraestructura_poi"
     EDUCACION_SABER11 = "educacion_saber11"
     MACROECONOMIA_TRM = "macroeconomia_trm"

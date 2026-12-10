@@ -38,6 +38,7 @@ from src.extractors.delincuencia_hurto_personas_extractor import (
 from src.extractors.delincuencia_lesiones_personales_extractor import (
     DelincuenciaLesionesPersonalesExtractor,
 )
+from src.extractors.delincuencia_secuestro_extractor import DelincuenciaSecuestroExtractor
 from src.extractors.delincuencia_violencia_intrafamiliar_extractor import (
     DelincuenciaViolenciaIntrafamiliarExtractor,
 )
@@ -62,6 +63,7 @@ from src.validation import (
     validate_delincuencia_hurto_modalidades,
     validate_delincuencia_hurto_personas,
     validate_delincuencia_lesiones_personales,
+    validate_delincuencia_secuestro,
     validate_delincuencia_violencia_intrafamiliar,
     validate_demografia,
     validate_departamentos,
@@ -308,6 +310,24 @@ def build() -> list[dict[str, Any]]:
             spec=registry["delincuencia_extorsion"],
             extraction_metadata=extorsion_staging_metadata,
             validation_result=extorsion_validation,
+        )
+    )
+
+    # --- delincuencia_secuestro: 1:1 desde staging (el extractor ya agrega
+    # las filas repetidas por (fecha, municipio, tipo_delito)), sin derive_* ---
+    secuestro_extraction = DelincuenciaSecuestroExtractor().run()
+    secuestro_staging_metadata = secuestro_extraction.to_staging_metadata()
+    secuestro_df = secuestro_extraction.dataframe
+    secuestro_validation = validate_delincuencia_secuestro(
+        secuestro_df, secuestro_staging_metadata, references={"cod_mpio": valid_mpio_codes}
+    )
+    write_parquet_atomic(secuestro_df, NORMALIZED_DIR / "delincuencia_secuestro.parquet")
+    write_json_atomic(secuestro_df, NORMALIZED_DIR / "delincuencia_secuestro.json")
+    catalog_entries.append(
+        build_catalog_entry(
+            spec=registry["delincuencia_secuestro"],
+            extraction_metadata=secuestro_staging_metadata,
+            validation_result=secuestro_validation,
         )
     )
 

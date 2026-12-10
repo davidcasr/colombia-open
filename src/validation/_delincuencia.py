@@ -1,7 +1,7 @@
 """Validaciones del dominio delincuencia: hurto a personas, lesiones
 personales, hurto por modalidades, homicidios, homicidios en accidente de
-tránsito, delitos sexuales, violencia intrafamiliar y extorsión por
-municipio y día (Policía Nacional)."""
+tránsito, delitos sexuales, violencia intrafamiliar, extorsión y secuestro
+por municipio y día (Policía Nacional)."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from ._constants import (
     EXPECTED_DELINCUENCIA_HURTO_MODALIDADES_MIN_COUNT,
     EXPECTED_DELINCUENCIA_HURTO_PERSONAS_MIN_COUNT,
     EXPECTED_DELINCUENCIA_LESIONES_PERSONALES_MIN_COUNT,
+    EXPECTED_DELINCUENCIA_SECUESTRO_MIN_COUNT,
     EXPECTED_DELINCUENCIA_VIOLENCIA_INTRAFAMILIAR_MIN_COUNT,
 )
 from ._helpers import (
@@ -76,6 +77,14 @@ _VIOLENCIA_INTRAFAMILIAR_REQUIRED_COLUMNS = [
     "cantidad",
     *_VIOLENCIA_INTRAFAMILIAR_PRIMARY_KEY,
 ]
+
+_SECUESTRO_PRIMARY_KEY = ["fecha", "cod_mpio", "tipo_delito"]
+_SECUESTRO_REQUIRED_COLUMNS = ["anio", "cod_dpto", "cantidad", *_SECUESTRO_PRIMARY_KEY]
+# Valores de `tipo_delito` observados en la fuente (2026-12-10). Uno nuevo
+# no es un error: el dato es real, pero hay que documentarlo.
+_SECUESTRO_TIPOS_CONOCIDOS = frozenset(
+    {"ARTICULO 168. SECUESTRO SIMPLE", "ARTICULO 169. SECUESTRO EXTORSIVO"}
+)
 
 
 def _check_mpio_coverage_per_year(df: pl.DataFrame, doc: str) -> list[str]:
@@ -460,6 +469,57 @@ def validate_delincuencia_extorsion(
     )
     return ValidationResult(
         dataset="delincuencia_extorsion",
+        status="error" if errors else "ok",
+        record_count=df.height,
+        errors=errors,
+        warnings=warnings,
+    )
+
+
+def validate_delincuencia_secuestro(
+    df: pl.DataFrame,
+    metadata: dict[str, Any] | None = None,
+    *,
+    references: dict[str, set[str]] | None = None,
+) -> ValidationResult:
+    """Clave `(fecha, cod_mpio, tipo_delito)` — el esquema de extorsión más
+    `tipo_delito` (secuestro simple vs. extorsivo, arts. 168/169 del Código
+    Penal)."""
+    missing = missing_columns(df, _SECUESTRO_REQUIRED_COLUMNS)
+    if missing:
+        return ValidationResult(
+            dataset="delincuencia_secuestro",
+            status="error",
+            record_count=df.height,
+            errors=[f"faltan columnas requeridas: {missing}"],
+            warnings=[],
+        )
+
+    errors, warnings = _check_common(
+        df,
+        metadata,
+        references,
+        primary_key=_SECUESTRO_PRIMARY_KEY,
+        min_live_count=EXPECTED_DELINCUENCIA_SECUESTRO_MIN_COUNT,
+        doc="docs/datasets/delincuencia_secuestro.md",
+    )
+
+    # `tipo_delito` se publica tal cual: un nulo o un artículo nuevo no rompe
+    # nada, pero cambia cómo hay que filtrar (ver la doc del dataset).
+    null_tipo = int(df["tipo_delito"].null_count())
+    if null_tipo > 0:
+        warnings.append(f"tipo_delito nulo en {null_tipo} filas")
+    nuevos = sorted(
+        set(df["tipo_delito"].drop_nulls().unique().to_list()) - _SECUESTRO_TIPOS_CONOCIDOS
+    )
+    if nuevos:
+        warnings.append(
+            f"tipo_delito con valores no documentados: {nuevos} — actualizar "
+            "docs/datasets/delincuencia_secuestro.md"
+        )
+
+    return ValidationResult(
+        dataset="delincuencia_secuestro",
         status="error" if errors else "ok",
         record_count=df.height,
         errors=errors,

@@ -10,6 +10,7 @@ from src.validation import (
     validate_delincuencia_hurto_modalidades,
     validate_delincuencia_hurto_personas,
     validate_delincuencia_lesiones_personales,
+    validate_delincuencia_secuestro,
     validate_delincuencia_violencia_intrafamiliar,
 )
 
@@ -823,3 +824,119 @@ def test_validate_extorsion_fallback_adds_warning():
     result = validate_delincuencia_extorsion(_extorsion_df(), {"source_mode": "fallback"})
     assert result.status == "ok"
     assert any("fallback" in w for w in result.warnings)
+
+
+# --- delincuencia_secuestro ---
+
+_SIMPLE = "ARTICULO 168. SECUESTRO SIMPLE"
+_EXTORSIVO = "ARTICULO 169. SECUESTRO EXTORSIVO"
+
+
+def _secuestro_df() -> pl.DataFrame:
+    return pl.DataFrame(
+        {
+            "fecha": [
+                datetime.date(2025, 3, 14),
+                datetime.date(2025, 3, 14),
+                datetime.date(2025, 3, 14),
+            ],
+            "anio": [2025, 2025, 2025],
+            "cod_dpto": ["05", "05", "11"],
+            "nombre_dpto": ["ANTIOQUIA", "ANTIOQUIA", "BOGOTA D.C."],
+            "cod_mpio": ["05001", "05001", "11001"],
+            "nombre_mpio": ["MEDELLIN", "MEDELLIN", "BOGOTA D.C."],
+            # Mismo día y municipio, dos tipos: no es duplicado.
+            "tipo_delito": [_EXTORSIVO, _SIMPLE, _EXTORSIVO],
+            "cantidad": [2, 1, 1],
+        }
+    )
+
+
+def test_validate_secuestro_ok():
+    result = validate_delincuencia_secuestro(
+        _secuestro_df(), references={"cod_mpio": {"05001", "11001"}}
+    )
+    assert result.status == "ok"
+    assert result.record_count == 3
+    assert result.errors == []
+    assert result.warnings == []
+
+
+def test_validate_secuestro_detects_duplicate_primary_key():
+    df = pl.concat([_secuestro_df(), _secuestro_df().tail(1)])
+    result = validate_delincuencia_secuestro(df)
+    assert result.status == "error"
+    assert any("duplicada" in e for e in result.errors)
+
+
+def test_validate_secuestro_detects_bad_code_width():
+    df = _secuestro_df().with_columns(pl.Series("cod_mpio", ["5001", "05001", "11001"]))
+    result = validate_delincuencia_secuestro(df)
+    assert result.status == "error"
+    assert any("5 dígitos" in e for e in result.errors)
+
+
+def test_validate_secuestro_detects_bad_dpto_width():
+    df = _secuestro_df().with_columns(pl.Series("cod_dpto", ["5", "05", "11"]))
+    result = validate_delincuencia_secuestro(df)
+    assert result.status == "error"
+    assert any("2 dígitos" in e for e in result.errors)
+
+
+def test_validate_secuestro_detects_mpio_not_matching_dpto():
+    df = _secuestro_df().with_columns(pl.Series("cod_dpto", ["05", "05", "05"]))
+    result = validate_delincuencia_secuestro(df)
+    assert result.status == "error"
+    assert any("no empieza por su cod_dpto" in e for e in result.errors)
+
+
+def test_validate_secuestro_detects_non_positive_cantidad():
+    df = _secuestro_df().with_columns(pl.Series("cantidad", [2, 0, -1]))
+    result = validate_delincuencia_secuestro(df)
+    assert result.status == "error"
+    assert any("> 0" in e for e in result.errors)
+
+
+def test_validate_secuestro_orphan_mpio_is_warning_not_error():
+    result = validate_delincuencia_secuestro(_secuestro_df(), references={"cod_mpio": {"05001"}})
+    assert result.status == "ok"
+    assert any("no existe en el municipios vigente" in w for w in result.warnings)
+
+
+def test_validate_secuestro_empty_dataframe_is_error_not_traceback():
+    result = validate_delincuencia_secuestro(_secuestro_df().clear())
+    assert result.status == "error"
+    assert any("vacío" in e for e in result.errors)
+
+
+def test_validate_secuestro_missing_tipo_delito_is_error_not_traceback():
+    result = validate_delincuencia_secuestro(_secuestro_df().drop("tipo_delito"))
+    assert result.status == "error"
+    assert any("faltan columnas" in e for e in result.errors)
+
+
+def test_validate_secuestro_live_with_too_few_rows_is_error():
+    result = validate_delincuencia_secuestro(_secuestro_df(), {"source_mode": "live"})
+    assert result.status == "error"
+    assert any("incompleto" in e for e in result.errors)
+
+
+def test_validate_secuestro_fallback_adds_warning():
+    result = validate_delincuencia_secuestro(_secuestro_df(), {"source_mode": "fallback"})
+    assert result.status == "ok"
+    assert any("fallback" in w for w in result.warnings)
+
+
+def test_validate_secuestro_null_tipo_delito_is_warning_not_error():
+    df = _secuestro_df().with_columns(pl.Series("tipo_delito", [_EXTORSIVO, _SIMPLE, None]))
+    result = validate_delincuencia_secuestro(df)
+    assert result.status == "ok"
+    assert any("tipo_delito nulo en 1 filas" in w for w in result.warnings)
+
+
+def test_validate_secuestro_unknown_tipo_delito_is_warning_not_error():
+    nuevo = "ARTICULO 170. CIRCUNSTANCIAS DE AGRAVACION PUNITIVA"
+    df = _secuestro_df().with_columns(pl.Series("tipo_delito", [_EXTORSIVO, _SIMPLE, nuevo]))
+    result = validate_delincuencia_secuestro(df)
+    assert result.status == "ok"
+    assert any("no documentados" in w and nuevo in w for w in result.warnings)

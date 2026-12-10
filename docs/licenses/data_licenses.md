@@ -69,6 +69,7 @@ más permisiva).
 | `delincuencia_delitos_sexuales` | MinDefensa / Policía Nacional, vía datos.gov.co (`bz43-8ahq`) | CC BY-SA 4.0 | Sí — "Ministerio de Defensa Nacional" | Sí, bajo CC BY-SA 4.0 |
 | `delincuencia_violencia_intrafamiliar` | MinDefensa / Policía Nacional, vía datos.gov.co (`gepp-dxcs`) | CC BY-SA 4.0 | Sí — "Ministerio de Defensa Nacional" | Sí, bajo CC BY-SA 4.0 |
 | `delincuencia_extorsion` | MinDefensa / Policía Nacional, vía datos.gov.co (`q2ib-t9am`) | CC BY-SA 4.0 | Sí — "Ministerio de Defensa Nacional" | Sí, bajo CC BY-SA 4.0 |
+| `delincuencia_secuestro` | MinDefensa / Policía Nacional, vía datos.gov.co (`d7zw-hpf4`) | CC BY-SA 4.0 | Sí — "Ministerio de Defensa Nacional" | Sí, bajo CC BY-SA 4.0 |
 | `municipios_geometria` | IGAC, vía ArcGIS REST "MunicipiosSNR" (Superintendencia de Notariado y Registro) | CC BY 4.0 | Sí — "IGAC" | Sí, bajo CC BY 4.0 (sin exigir share-alike) |
 | `infraestructura_poi` | OpenStreetMap, vía Geofabrik | ODbL 1.0 | Sí — "© OpenStreetMap contributors" | Sí, bajo ODbL 1.0 (share-alike de base de datos) |
 | `educacion_saber11` | ICFES, vía datos.gov.co (`kgxf-xxbe`) | CC BY-SA 4.0 | Sí — "ICFES" | Sí, bajo CC BY-SA 4.0 |
