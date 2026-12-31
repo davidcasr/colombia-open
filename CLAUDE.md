@@ -61,6 +61,7 @@ docs/datasets/{name}.md   # un doc por dataset publicado
 ```bash
 make bootstrap    # una vez: crea .venv con uv, instala extras pipeline+dev
 make build        # extract -> normalize -> validate -> data/normalized/
+make build ONLY=macroeconomia_trm  # solo esa fuente; conserva el resto del catálogo
 make test         # pytest
 make lint         # ruff check
 make format-check # ruff format --check
@@ -140,7 +141,8 @@ Dev: pytest, mypy (strict), ruff, bandit, pip-audit, pre-commit.
 3. Usa la skill `.claude/skills/new-source/SKILL.md` con el nombre de la
    fuente y su URL — genera extractor + entrada de builder + validador +
    entrada de registro + tests base.
-4. Corre `make check` — todo verde antes de considerar la fuente lista.
+4. Corre `make check ONLY={dataset}` — todo verde y la fuente en `live` antes
+   de considerarla lista. El build completo lo corre el CI de la PR.
 5. Documenta en `docs/datasets/{name}.md` y marca la fila en `docs/roadmap/roadmap.md`.
 6. Agrega el dataset al enum `src/colombia_open/datasets.py::Dataset`.
 7. Crea su notebook de ejemplo `examples/notebooks/NN_{name}.ipynb` (sin

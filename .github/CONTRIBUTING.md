@@ -63,6 +63,22 @@ pre-commit install    # ruff + chequeos antes de cada commit
    make doctor   # gates anti-drift (validadores registrados, etc.)
    ```
 
+   El build completo descarga todas las fuentes (varios GB). Si tu cambio
+   toca **una sola fuente**, construye solo esa; el CI de la PR corre el
+   build completo:
+
+   ```bash
+   make check ONLY=macroeconomia_trm   # el dataset que cambiaste
+   ```
+
+   La primera vez descarga el bundle del último release (~140 MB) para tener
+   el resto del catálogo. La fuente debe quedar en `live`: pega en la PR la
+   línea del build, p. ej. `[OK ] macroeconomia_trm: 8415 filas (live)`. El CI de las
+   PRs no falla si una fuente cae a `fallback`.
+
+   Los datos locales no se renuevan solos: para volver a partir del último
+   release, borra `data/normalized/`.
+
 3. Abre la PR contra `main` y completa la plantilla. Enlaza el issue con
    `Closes #123`.
 4. El CI corre en tu PR (la primera vez, el mantenedor tiene que aprobar que
@@ -131,7 +147,8 @@ IA son bienvenidas**, con estas condiciones:
 
 - Tú eres responsable del contenido: revisaste el diff y entiendes lo que
   cambia. "Lo generó el agente" no es respuesta a un comentario de revisión.
-- `make check` pasa en tu máquina, no solo "debería pasar".
+- `make check` (o `make check ONLY=<dataset>` si solo tocas una fuente) pasa en
+  tu máquina, no solo "debería pasar".
 - Verificaste el endpoint de una fuente nueva tú mismo/a — no confíes en una
   URL que el modelo "recuerda".
 - No abras PRs masivas o automáticas sin issue previo. Las PRs que parezcan

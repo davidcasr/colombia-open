@@ -317,7 +317,8 @@ fuera de este paquete.
 [guía de contribución](.github/CONTRIBUTING.md) antes de abrir una PR: todo
 cambio empieza en un issue, los títulos de PR siguen
 [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/) y
-`make check` debe pasar en verde. Al participar aceptas el
+`make check` debe pasar en verde (la guía explica cómo correrlo para una sola
+fuente). Al participar aceptas el
 [Código de Conducta](.github/CODE_OF_CONDUCT.md). Para temas de seguridad,
 ver [SECURITY.md](.github/SECURITY.md).
 

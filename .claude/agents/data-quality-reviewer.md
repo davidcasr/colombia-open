@@ -46,6 +46,8 @@ reportas si pasa o qué falta.
 3. **Registro** (`data/registry/datasets.json`):
    - ¿La entrada tiene `description`, `extractor`, `source_name`,
      `join_keys`, `outputs`, `documentation`, `usage_examples`?
+   - ¿Declara en `references` los datasets a los que apuntan sus códigos?
+     El build valida la integridad referencial solo contra esos.
    - ¿`expected_record_count` es razonable para la fuente real (no un
      placeholder tipo `0` o `999999`)?
 
@@ -70,7 +72,7 @@ reportas si pasa o qué falta.
 6. **Gates automatizados** — corre y reporta el resultado real, no lo
    infieras:
    ```bash
-   python -m src.build_pipeline
+   python -m src.build_pipeline --only {dataset}   # sin --only si toca varias fuentes
    python scripts/verify_pipeline.py --require-live
    python -m pytest
    python -m ruff check src/ tests/

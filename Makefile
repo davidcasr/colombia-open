@@ -17,7 +17,7 @@ extract:
 	$(PYTHON) -m src.extractors.divipola_extractor
 
 build:
-	$(PYTHON) -m src.build_pipeline
+	$(PYTHON) -m src.build_pipeline $(if $(ONLY),--only $(ONLY))
 
 verify:
 	$(PYTHON) scripts/verify_pipeline.py

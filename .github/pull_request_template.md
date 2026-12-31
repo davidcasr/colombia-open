@@ -18,7 +18,7 @@ Closes #
 
 ## Checklist general
 
-- [ ] `make check` pasa en local
+- [ ] `make check` pasa en local (o `make check ONLY=<dataset>` si solo toca una fuente)
 - [ ] `make doctor` pasa en local
 - [ ] Tests nuevos o actualizados cubren el cambio
 - [ ] Si rompe compatibilidad (columna publicada, método público), el título lleva `!`
@@ -27,6 +27,7 @@ Closes #
 
 - [ ] Verifiqué el endpoint/URL actual con `curl` (no solo búsqueda web)
 - [ ] Revisé la licencia y actualicé `docs/licenses/data_licenses.md`
+- [ ] La fuente queda en `live`. Línea del build: `[OK ] <dataset>: N filas (live)`
 - [ ] Extractor con fallback marcado `source_mode="fallback"` — nunca datos fabricados
 - [ ] `cod_dpto` / `cod_mpio` como string de ancho fijo (2 / 5)
 - [ ] Validador registrado en `src/validation/__init__.py::VALIDATORS`

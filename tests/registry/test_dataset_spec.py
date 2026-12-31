@@ -22,6 +22,18 @@ def test_update_frequency_always_has_its_source():
         assert spec.update_frequency_source, f"{name}: falta update_frequency_source"
 
 
+def test_territorial_datasets_declare_their_reference():
+    """El build toma de `references` contra qué validar: sin la clave, la
+    integridad referencial se saltaría en silencio."""
+    for name, spec in load_registry().items():
+        if name == "departamentos":
+            continue
+        if "cod_mpio" in spec.join_keys and name != "municipios":
+            assert spec.references.get("cod_mpio") == "municipios", name
+        elif "cod_dpto" in spec.join_keys:
+            assert spec.references.get("cod_dpto") == "departamentos", name
+
+
 def test_spec_defaults_to_none_when_absent():
     from src.registry import DatasetSpec
 
