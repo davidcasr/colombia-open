@@ -115,17 +115,15 @@ EXPECTED_DELINCUENCIA_EXTORSION_MIN_COUNT = 85_000
 # 10923 víctimas, 6 de ellas sin municipio real).
 EXPECTED_DELINCUENCIA_SECUESTRO_MIN_COUNT = 7_000
 
-# RETHUS (MinSalud). 90297 filas confirmadas en vivo 2026-11-24 (92373
-# crudas, menos 2076 excluidas por "SIN INFORMACION" en departamento y
-# municipio de residencia). Snapshot congelado desde 2022-05-30 — ver
-# docstring de src/extractors/rethus_extractor.py.
-EXPECTED_RETHUS_MIN_COUNT = 80_000
-# Año más reciente con datos reales en el snapshot (2022 es un año
-# parcial, cortado en la fecha de congelamiento de la fuente). Cualquier
-# fila con `anio_registro` posterior a este año es el defecto conocido de
-# captura de la fuente (4 filas con "2028" confirmadas 2026-11-24) — se
-# reporta como warning, nunca se excluye ni se corrige a ciegas.
-RETHUS_SNAPSHOT_MAX_PLAUSIBLE_YEAR = 2022
+# Talento humano en salud (RETHUS, MinSalud). 267812 filas confirmadas en
+# vivo 2026-12-30, ninguna descartada. El mínimo supera las 250000 de las 5
+# páginas completas: si se pierde la última, el build falla.
+EXPECTED_RETHUS_MIN_COUNT = 260_000
+# Años de la serie confirmados 2026-12-30. Un año fuera de este rango es
+# warning, no error: MinSalud actualiza anualmente, pero ya cambió una vez
+# el significado de la cifra al republicar (issue #65).
+RETHUS_FIRST_YEAR = 2011
+RETHUS_LAST_KNOWN_YEAR = 2025
 
 # EVA (UPRA 2019-2025 + MinAgricultura 2006-2018). 372800 filas crudas
 # confirmadas en vivo 2026-11-27 (166732 + 206068), sin solape de años.

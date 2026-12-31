@@ -76,7 +76,7 @@ más permisiva).
 | `macroeconomia_trm` | Superintendencia Financiera, vía datos.gov.co (`32sa-8pi3`) | CC BY-SA 4.0 | Sí — "Superintendencia Financiera" | Sí, bajo CC BY-SA 4.0 |
 | `macroeconomia_uvr` | Banco de la República, API SDMX (`BANREP.CIE,DF_UVR`) | Sin CC explícito — aviso legal del Banco de la República (`public-api-review-terms`) | Sí — "Banco de la República" y fecha de consulta | Sí, sin alterar el contenido — ver nota abajo |
 | `calidad_aire` | IDEAM, vía datos.gov.co (`kekd-7v7h`) | CC BY-SA 4.0 | Sí — "IDEAM" | Sí, bajo CC BY-SA 4.0 |
-| `rethus` | MinSalud, vía datos.gov.co (`my8c-6xkk`) | CC BY-SA 4.0 | Sí — "Ministerio de Salud y Protección Social" | Sí, bajo CC BY-SA 4.0 (snapshot congelado a 2022-05, ver `docs/datasets/rethus.md`) |
+| `rethus` | MinSalud, vía [datos.gov.co](https://www.datos.gov.co/d/my8c-6xkk) | CC BY-SA 4.0 | Sí — "Ministerio de Salud y Protección Social" | Sí, bajo CC BY-SA 4.0 |
 | `agro_eva` | UPRA (`uejq-wxrr`, 2019-2025) + MinAgricultura (`2pnw-mmge`, 2006-2018), vía datos.gov.co | CC BY-SA 4.0 (ambas) | Sí — "UPRA" y/o "Ministerio de Agricultura y Desarrollo Rural" según `serie_fuente` | Sí, bajo CC BY-SA 4.0 (misma licencia en ambas series: no hay mezcla de familias de licencia) |
 
 ## Nota sobre `demografia` (public-api-review-terms)

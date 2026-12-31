@@ -1,44 +1,33 @@
-"""Extractor del Registro Único Nacional del Talento Humano en Salud
-(RETHUS), fuente Ministerio de Salud y Protección Social (MinSalud).
+"""Extractor del talento humano en salud por municipio y año, a partir del
+Registro Único Nacional del Talento Humano en Salud (RETHUS), fuente
+Ministerio de Salud y Protección Social (MinSalud).
 
 Fuente primaria: API Socrata de datos.gov.co, dataset "Registro Único
-Nacional del Talento Humano en Salud - Rethus" (id `my8c-6xkk`). Licencia
-CC BY-SA 4.0, atribución MinSalud. Confirmado en vivo el 2026-11-24: 92373
-filas, ya agregadas por combinación de (origen del título, tipo de
-institución, tipo de programa, perfil profesional, año del acto
-administrativo de registro, departamento y municipio de residencia), con
-`numeroregistros` como conteo — sin paginación, cabe en un solo request.
+Nacional del Talento Humano en Salud - Rethus"
+(https://www.datos.gov.co/resource/my8c-6xkk.json). Licencia CC BY-SA 4.0,
+atribución MinSalud. Confirmado en vivo el 2026-12-30: 267812 filas ya
+agregadas por (año, perfil profesional, municipio de residencia), 2011-2025,
+con `numeroregistros` como conteo.
 
-https://www.datos.gov.co/resource/my8c-6xkk.json
+**La serie cambió después de v0.20.0.** El 2026-12-29 MinSalud republicó
+este mismo recurso con otra estructura: desaparecieron `origentitulo` y
+`tipoinstitucion`, y `numeroregistros` pasó de parecer los registros nuevos
+de cada año a parecer el personal existente en cada año. Por eso la columna
+del año se llama `anio` y ya no `anio_registro`: el código escrito para la
+serie anterior falla en vez de dar resultados equivocados (issue #65). Ver
+`docs/datasets/rethus.md`.
 
-**Advertencia de alcance — snapshot congelado, no serie viva.** La fuente
-declara "Frecuencia de Actualización: Anual" en su metadata, pero
-`rowsUpdatedAt`/`publicationDate` del recurso Socrata marcan 2022-05-30 —
-las filas no se han refrescado desde esa fecha (confirmado
-en vivo 2026-11-24): el año 2022 solo tiene 3429 filas (año parcial, el
-más reciente con datos reales) y no hay ninguna fila de 2023 en adelante
-salvo el outlier de abajo. El `updatedAt` que muestra el catálogo de
-datos.gov.co es un re-touch de metadata, no un refresco de datos. Se
-publica igual, documentado explícitamente como snapshot a 2022-05 en
-`docs/datasets/rethus.md` — mismo criterio que el snapshot censal de
-pobreza municipal en `docs/roadmap/roadmap.md`.
+Particularidades de la fuente:
 
-Defecto conocido de la fuente: 4 filas tienen `a_oactoadministrativo`
-"2028" (año futuro — error de captura, no un dato real). No se excluyen
-(no hay evidencia de qué año correcto debería llevar cada una), pero el
-validador las reporta como warning — ver `src/validation/_salud.py`.
-
-`departamentoresidencia`/`municipioresidencia` llegan como strings
-"05 - ANTIOQUIA" / "05120 - CÁCERES": el código DIVIPOLA se parsea del
-prefijo numérico a string de ancho fijo (2/5 dígitos), nunca a int. Las
-~2076 filas (2.2%) con "SIN INFORMACION" en ambos campos (confirmado en
-vivo: siempre vienen juntos) se excluyen igual que el "SIN ESTABLECER" de
-`delincuencia_hurto_personas` — su conteo queda en las `notes` de cada
-build.
+- `codigo_divipola_municipio` llega sin el cero inicial en Antioquia y
+  Atlántico ("5001" para Medellín): se restaura a 5 dígitos. La fuente no
+  trae código de departamento; son los 2 primeros dígitos del municipal.
+- 17 filas tienen `numeroregistros` 0. Se conservan tal cual: la fuente
+  describe la cifra como una estimación.
 
 Se invoca siempre como módulo, nunca como script suelto:
-`python -m src.extractors.rethus_extractor` desde la raíz del repo. Ver
-`.claude/rules/extractors.md` §6.
+`python -m src.extractors.rethus_extractor` desde la raíz del
+repo. Ver `.claude/rules/extractors.md` §6.
 """
 
 from __future__ import annotations
@@ -72,24 +61,25 @@ SOURCE_NAME = (
     "Nacional del Talento Humano en Salud (RETHUS), agregado (vía datos.gov.co)"
 )
 
-# 92373 filas conocidas (2026-11-24), ya agregadas — un solo request alcanza.
-# $limit generoso por si la fuente despierta y crece.
-FETCH_LIMIT = 150_000
-FETCH_TIMEOUT_SECONDS = 60
-EXPECTED_MIN_ROWS = 80_000
+# `$order=:id` explícito: Socrata no garantiza un orden estable entre
+# páginas sin él, y una página podría repetir u omitir filas.
+PAGE_SIZE = 50_000
+PAGE_TIMEOUT_SECONDS = 60
 
 SOURCE_COLUMNS = [
-    "origentitulo",
-    "tipoinstitucion",
-    "tipoprograma",
-    "perfilprofesional",
-    "a_oactoadministrativo",
+    "ano_inscripcion",
+    "tipo_programa",
+    "perfil_profesional",
+    "codigo_perfil",
+    "codigo_divipola_municipio",
     "departamentoresidencia",
     "municipioresidencia",
     "numeroregistros",
 ]
 
-SIN_INFORMACION = "SIN INFORMACION"
+# Hoy no se descarta ninguna fila. Por encima de esta fracción ya no son
+# filas sueltas defectuosas: cambió el formato de alguna columna.
+MAX_SKIPPED_FRACTION = 0.01
 
 REUSE_POLICY = ReusePolicy(
     status="open-attribution",
@@ -106,110 +96,89 @@ REUSE_POLICY = ReusePolicy(
 )
 
 # Qué cae a fallback: problemas de la FUENTE (red caída, HTTP 4xx/5xx tras
-# reintentos, JSON con forma inesperada). Un bug de programación real debe
+# reintentos, JSON con forma inesperada, o un valor que es una lista u objeto:
+# ComputeError de Polars). Un bug de programación real debe
 # reventar. Ver `.claude/rules/extractors.md` §1.
 EXPECTED_FETCH_FAILURES: tuple[type[Exception], ...] = (
     RequestException,
     KeyError,
     ValueError,
     TypeError,
+    pl.exceptions.ComputeError,
 )
 
+
+def _sample_row(
+    *,
+    cod_mpio: str,
+    dpto: str,
+    mpio: str,
+    registros: str,
+    anio: str = "2025",
+    programa: str = "UNIVERSITARIA",
+    cod_perfil: str = "P07",
+    perfil: str = "MEDICINA",
+) -> dict[str, Any]:
+    return {
+        "ano_inscripcion": anio,
+        "tipo_programa": programa,
+        "perfil_profesional": perfil,
+        "codigo_perfil": cod_perfil,
+        "codigo_divipola_municipio": cod_mpio,
+        "departamentoresidencia": dpto,
+        "municipioresidencia": mpio,
+        "numeroregistros": registros,
+    }
+
+
 # Fallback mínimo para desarrollo offline / CI sin red. NUNCA se publica.
-# Filas reales observadas en la fuente (2026-11-24): perfiles, programas,
-# orígenes de título (local/extranjero) y municipios distintos, más una
-# fila "SIN INFORMACION" para ejercitar la exclusión.
+# Filas reales observadas en la fuente (2026-12-30), con códigos de municipio
+# sin cero inicial y una fila con 0 registros. Sin más datos, la fila es de
+# Medicina en 2025.
 RETHUS_FALLBACK_DATA: list[dict[str, Any]] = [
-    {
-        "origentitulo": "1 - LOCAL",
-        "tipoinstitucion": "1 - EDUCACIÓN SUPERIOR",
-        "tipoprograma": "UNIVERSITARIA",
-        "perfilprofesional": "P07 - MEDICINA",
-        "a_oactoadministrativo": "2016",
-        "departamentoresidencia": "11 - BOGOTÁ, D.C.",
-        "municipioresidencia": "11001 - BOGOTÁ, D.C.",
-        "numeroregistros": "3188",
-    },
-    {
-        "origentitulo": "1 - LOCAL",
-        "tipoinstitucion": "1 - EDUCACIÓN SUPERIOR",
-        "tipoprograma": "UNIVERSITARIA",
-        "perfilprofesional": "P11 - PSICOLOGÍA",
-        "a_oactoadministrativo": "2020",
-        "departamentoresidencia": "11 - BOGOTÁ, D.C.",
-        "municipioresidencia": "11001 - BOGOTÁ, D.C.",
-        "numeroregistros": "2647",
-    },
-    {
-        "origentitulo": "1 - LOCAL",
-        "tipoinstitucion": "1 - EDUCACIÓN SUPERIOR",
-        "tipoprograma": "TECNOLOGÍA",
-        "perfilprofesional": "SIN INFORMACION",
-        "a_oactoadministrativo": "2015",
-        "departamentoresidencia": "05 - ANTIOQUIA",
-        "municipioresidencia": "05001 - MEDELLÍN",
-        "numeroregistros": "2563",
-    },
-    {
-        "origentitulo": "1 - LOCAL",
-        "tipoinstitucion": "2 - EDUCACIÓN PARA EL TRABAJO Y EL DESARROLLO HUMANO",
-        "tipoprograma": "AUXILIAR",
-        "perfilprofesional": "A02 - AUXILIAR EN ENFERMERÍA",
-        "a_oactoadministrativo": "2014",
-        "departamentoresidencia": "05 - ANTIOQUIA",
-        "municipioresidencia": "05120 - CÁCERES",
-        "numeroregistros": "1",
-    },
-    {
-        "origentitulo": "2 - EXTRANJERO",
-        "tipoinstitucion": "1 - EDUCACIÓN SUPERIOR",
-        "tipoprograma": "UNIVERSITARIA",
-        "perfilprofesional": "P03 - ENFERMERÍA",
-        "a_oactoadministrativo": "2020",
-        "departamentoresidencia": "76 - VALLE DEL CAUCA",
-        "municipioresidencia": "76520 - PALMIRA",
-        "numeroregistros": "1",
-    },
-    {
-        "origentitulo": "2 - EXTRANJERO",
-        "tipoinstitucion": "1 - EDUCACIÓN SUPERIOR",
-        "tipoprograma": "ESPECIALIZACIÓN",
-        "perfilprofesional": "D03 - RADIOLOGÍA E IMÁGENES DIAGNÓSTICAS",
-        "a_oactoadministrativo": "2021",
-        "departamentoresidencia": "13 - BOLÍVAR",
-        "municipioresidencia": "13001 - CARTAGENA",
-        "numeroregistros": "1",
-    },
-    {
-        "origentitulo": "1 - LOCAL",
-        "tipoinstitucion": "1 - EDUCACIÓN SUPERIOR",
-        "tipoprograma": "DOCTORADO",
-        "perfilprofesional": "DA99 - DOCTORADO",
-        "a_oactoadministrativo": "2020",
-        "departamentoresidencia": "05 - ANTIOQUIA",
-        "municipioresidencia": "05001 - MEDELLÍN",
-        "numeroregistros": "1",
-    },
-    {
-        "origentitulo": "1 - LOCAL",
-        "tipoinstitucion": "1 - EDUCACIÓN SUPERIOR",
-        "tipoprograma": "UNIVERSITARIA",
-        "perfilprofesional": "P08 - NUTRICIÓN Y DIETÉTICA",
-        "a_oactoadministrativo": "1989",
-        "departamentoresidencia": "76 - VALLE DEL CAUCA",
-        "municipioresidencia": "76001 - CALI",
-        "numeroregistros": "3",
-    },
-    {
-        "origentitulo": "1 - LOCAL",
-        "tipoinstitucion": "2 - EDUCACIÓN PARA EL TRABAJO Y EL DESARROLLO HUMANO",
-        "tipoprograma": "AUXILIAR",
-        "perfilprofesional": "A02 - AUXILIAR EN ENFERMERÍA",
-        "a_oactoadministrativo": "2012",
-        "departamentoresidencia": SIN_INFORMACION,
-        "municipioresidencia": SIN_INFORMACION,
-        "numeroregistros": "26465",
-    },
+    _sample_row(cod_mpio="5001", dpto="Antioquia", mpio="Medellín", registros="16475"),
+    _sample_row(cod_mpio="8001", dpto="Atlántico", mpio="Barranquilla", registros="8508"),
+    _sample_row(cod_mpio="11001", dpto="Bogotá, D.C.", mpio="Bogotá, D.C.", registros="36755"),
+    _sample_row(cod_mpio="76001", dpto="Valle del Cauca", mpio="Cali", registros="11658"),
+    _sample_row(
+        cod_mpio="11001",
+        dpto="Bogotá, D.C.",
+        mpio="Bogotá, D.C.",
+        registros="31",
+        programa="DOCTORADO",
+        cod_perfil="DA99",
+        perfil="DOCTORADO",
+    ),
+    _sample_row(
+        cod_mpio="5120",
+        dpto="Antioquia",
+        mpio="Cáceres",
+        registros="53",
+        anio="2020",
+        programa="AUXILIAR",
+        cod_perfil="A02",
+        perfil="AUXILIAR EN ENFERMERÍA",
+    ),
+    _sample_row(
+        cod_mpio="76001",
+        dpto="Valle del Cauca",
+        mpio="Cali",
+        registros="131",
+        anio="2011",
+        programa="MAESTRÍA",
+        cod_perfil="MA99",
+        perfil="MAESTRÍA",
+    ),
+    _sample_row(
+        cod_mpio="19001",
+        dpto="Cauca",
+        mpio="Popayán",
+        registros="0",
+        anio="2015",
+        programa="TECNOLOGÍA",
+        cod_perfil="T11",
+        perfil="TECNOLOGÍA EN PROMOCIÓN DE LA SALUD",
+    ),
 ]
 
 _SCHEMA = {
@@ -217,89 +186,79 @@ _SCHEMA = {
     "nombre_dpto": pl.Utf8,
     "cod_mpio": pl.Utf8,
     "nombre_mpio": pl.Utf8,
-    "origen_titulo": pl.Utf8,
-    "tipo_institucion": pl.Utf8,
     "tipo_programa": pl.Utf8,
+    "cod_perfil": pl.Utf8,
     "perfil_profesional": pl.Utf8,
-    "anio_registro": pl.Int32,
+    "anio": pl.Int32,
     "numero_registros": pl.Int64,
 }
 
 
-def _normalize(rows: list[dict[str, Any]]) -> tuple[pl.DataFrame, int, int]:
-    """Devuelve (df, filas_sin_informacion_excluidas, filas_descartadas_por_parseo).
+def _check_columns(rows: list[dict[str, Any]]) -> None:
+    """Lanza ValueError si la fuente ya no trae las columnas esperadas.
 
-    Vectorizado con Polars: `departamentoresidencia`/`municipioresidencia`
-    se parsean del prefijo numérico ("05 - ANTIOQUIA" -> cod_dpto "05")."""
+    Mira la unión de claves de todas las filas, no cada fila: Socrata omite
+    las claves nulas, así que una ausencia aislada no es cambio de esquema.
+    Sin esto, Polars rellena la columna con nulos y el dataset queda en 0
+    filas con `source_mode="live"` (issue #65)."""
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        raise ValueError("la fuente no devolvió una lista de registros")
     if not rows:
-        return pl.DataFrame(schema=_SCHEMA), 0, 0
+        raise ValueError("la fuente devolvió 0 filas")
+    observed = set().union(*rows)
+    missing = [column for column in SOURCE_COLUMNS if column not in observed]
+    if missing:
+        raise ValueError(f"la fuente cambió de esquema, faltan columnas: {', '.join(missing)}")
+
+
+def _normalize(rows: list[dict[str, Any]]) -> tuple[pl.DataFrame, int]:
+    """Devuelve (df, filas_descartadas_por_parseo)."""
+    if not rows:
+        return pl.DataFrame(schema=_SCHEMA), 0
 
     raw = pl.DataFrame(rows, schema=dict.fromkeys(SOURCE_COLUMNS, pl.Utf8))
-
-    # fill_null antes de comparar: una fila con el campo AUSENTE (null) no es
-    # lo mismo que una fila con el texto literal "SIN INFORMACION" — sin el
-    # fill_null, `null == SIN_INFORMACION` da null y Polars `filter()` la
-    # descarta de AMBAS ramas (ni excluded ni skipped la cuentan, se pierde
-    # en silencio). Con fill_null, una fila con campo ausente cae a `valid`
-    # y queda contabilizada en `skipped` al no poder parsear el código.
-    sin_informacion = (pl.col("departamentoresidencia").fill_null("") == SIN_INFORMACION) | (
-        pl.col("municipioresidencia").fill_null("") == SIN_INFORMACION
-    )
-    excluded = raw.filter(sin_informacion).height
-    valid = raw.filter(~sin_informacion)
-
-    parsed = valid.with_columns(
-        pl.col("departamentoresidencia").str.extract(r"^(\d+)", 1).str.zfill(2).alias("cod_dpto"),
-        pl.col("departamentoresidencia")
-        .str.extract(r"-\s*(.+)$", 1)
+    text = {
+        "nombre_dpto": "departamentoresidencia",
+        "nombre_mpio": "municipioresidencia",
+        "tipo_programa": "tipo_programa",
+        "cod_perfil": "codigo_perfil",
+        "perfil_profesional": "perfil_profesional",
+    }
+    parsed = raw.select(
+        # Solo 4 o 5 dígitos: cualquier otra cosa queda nula y se descarta,
+        # en vez de rellenarse con ceros hasta parecer un código válido.
+        pl.col("codigo_divipola_municipio")
+        .str.extract(r"^\s*(\d{4,5})\s*$", 1)
+        .str.zfill(5)
+        .alias("cod_mpio"),
+        *(pl.col(source).str.strip_chars().alias(target) for target, source in text.items()),
+        # Sin strip_chars, " 53 " no se puede convertir y la fila se descarta.
+        pl.col("ano_inscripcion").str.strip_chars().cast(pl.Int32, strict=False).alias("anio"),
+        pl.col("numeroregistros")
         .str.strip_chars()
-        .alias("nombre_dpto"),
-        pl.col("municipioresidencia").str.extract(r"^(\d+)", 1).str.zfill(5).alias("cod_mpio"),
-        pl.col("municipioresidencia")
-        .str.extract(r"-\s*(.+)$", 1)
-        .str.strip_chars()
-        .alias("nombre_mpio"),
-        pl.col("origentitulo").str.strip_chars().alias("origen_titulo"),
-        pl.col("tipoinstitucion").str.strip_chars().alias("tipo_institucion"),
-        pl.col("tipoprograma").str.strip_chars().alias("tipo_programa"),
-        pl.col("perfilprofesional").str.strip_chars().alias("perfil_profesional"),
-        pl.col("a_oactoadministrativo").cast(pl.Int32, strict=False).alias("anio_registro"),
-        pl.col("numeroregistros").cast(pl.Int64, strict=False).alias("numero_registros"),
-    )
+        .cast(pl.Int64, strict=False)
+        .alias("numero_registros"),
+    ).with_columns(pl.col("cod_mpio").str.slice(0, 2).alias("cod_dpto"))
 
-    parseable = (
-        pl.col("cod_dpto").is_not_null()
-        & pl.col("cod_mpio").is_not_null()
-        & pl.col("anio_registro").is_not_null()
-        & pl.col("numero_registros").is_not_null()
-    )
-    skipped = parsed.filter(~parseable).height
-
-    records = (
-        parsed.filter(parseable)
-        .select(
-            "cod_dpto",
-            "nombre_dpto",
-            "cod_mpio",
-            "nombre_mpio",
-            "origen_titulo",
-            "tipo_institucion",
-            "tipo_programa",
-            "perfil_profesional",
-            "anio_registro",
-            "numero_registros",
-        )
-        .cast(_SCHEMA)  # type: ignore[arg-type]
-    )
-    return records, excluded, skipped
+    records = parsed.drop_nulls().select(list(_SCHEMA))
+    return records, raw.height - records.height
 
 
 def _fetch_all_rows() -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = get_json(
-        SOURCE_URL,
-        params={"$limit": FETCH_LIMIT},
-        timeout=FETCH_TIMEOUT_SECONDS,
-    )
+    rows: list[dict[str, Any]] = []
+    offset = 0
+    while True:
+        page = get_json(
+            SOURCE_URL,
+            params={"$limit": PAGE_SIZE, "$offset": offset, "$order": ":id"},
+            timeout=PAGE_TIMEOUT_SECONDS,
+        )
+        if not isinstance(page, list):
+            raise ValueError("la fuente no devolvió una lista de registros")
+        rows.extend(page)
+        if len(page) < PAGE_SIZE:
+            break
+        offset += PAGE_SIZE
     return rows
 
 
@@ -309,37 +268,30 @@ class RethusExtractor(BaseExtractor):
         return DATASET_NAME
 
     def fetch(self, **kwargs: Any) -> ExtractionResult:
-        notes: list[str] = [
-            "Snapshot congelado: la fuente no se ha refrescado desde "
-            "2022-05-30 (rowsUpdatedAt/publicationDate del recurso Socrata), "
-            "aunque declara frecuencia de actualización anual. No es una "
-            "serie viva — ver docs/datasets/rethus.md."
-        ]
+        notes: list[str] = []
+        raw_path: Path | None = None
         try:
             rows = _fetch_all_rows()
-            if len(rows) < EXPECTED_MIN_ROWS:
-                notes.append(
-                    f"La fuente devolvió solo {len(rows)} filas, menos de las "
-                    f"{EXPECTED_MIN_ROWS} esperadas como mínimo."
-                )
-            df, excluded, skipped = _normalize(rows)
-            if excluded > 0:
-                notes.append(
-                    f"{excluded} filas se excluyeron por traer "
-                    f"'{SIN_INFORMACION}' en departamento y municipio de "
-                    "residencia (sin código DIVIPOLA posible)."
+
+            # Antes de validar: si la fuente cambió, el crudo es la evidencia.
+            ensure_staging_directories()
+            timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+            snapshot_path = RAW_DIR / f"{DATASET_NAME}_{timestamp}.json"
+            raw_bytes = json.dumps(rows, ensure_ascii=False).encode("utf-8")
+            write_raw_snapshot_atomic(snapshot_path, raw_bytes)
+            raw_path = snapshot_path
+
+            _check_columns(rows)
+            df, skipped = _normalize(rows)
+            if skipped > len(rows) * MAX_SKIPPED_FRACTION:
+                raise ValueError(
+                    f"la fuente cambió de formato: {skipped} de {len(rows)} filas no parsean"
                 )
             if skipped > 0:
                 notes.append(
                     f"{skipped} filas se descartaron durante la normalización "
                     "por faltarles un campo indispensable o no parsear."
                 )
-
-            ensure_staging_directories()
-            timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-            raw_path = RAW_DIR / f"rethus_{timestamp}.json"
-            raw_bytes = json.dumps(rows, ensure_ascii=False, indent=2).encode("utf-8")
-            write_raw_snapshot_atomic(raw_path, raw_bytes)
 
             return ExtractionResult(
                 dataset=DATASET_NAME,
@@ -348,8 +300,8 @@ class RethusExtractor(BaseExtractor):
                 source_url=SOURCE_URL,
                 source_mode="live",
                 source_detail=(
-                    "Socrata API, dataset my8c-6xkk, sin paginación "
-                    "(dataset ya agregado, cabe en un solo request)"
+                    f"Socrata API, dataset my8c-6xkk, paginado en bloques de {PAGE_SIZE} "
+                    "ordenado por :id"
                 ),
                 reuse_policy=REUSE_POLICY,
                 raw_snapshot_path=str(raw_path.relative_to(ROOT_DIR)),
@@ -357,7 +309,15 @@ class RethusExtractor(BaseExtractor):
                 notes=notes,
             )
         except EXPECTED_FETCH_FAILURES as exc:
-            df, _excluded, _skipped = _normalize(RETHUS_FALLBACK_DATA)
+            df, _skipped = _normalize(RETHUS_FALLBACK_DATA)
+            fallback_notes = [
+                "source_mode=fallback: dataset de muestra para desarrollo offline, NO se publica."
+            ]
+            if raw_path is not None:
+                fallback_notes.append(
+                    "La respuesta rechazada de la fuente quedó en "
+                    f"{raw_path.relative_to(ROOT_DIR)} (no es el origen de esta muestra)."
+                )
             return ExtractionResult(
                 dataset=DATASET_NAME,
                 dataframe=df,
@@ -366,16 +326,13 @@ class RethusExtractor(BaseExtractor):
                 source_mode="fallback",
                 source_detail=f"fallback embebido tras fallo de fetch en vivo: {exc!r}",
                 reuse_policy=REUSE_POLICY,
-                notes=[
-                    "source_mode=fallback: dataset de muestra para desarrollo offline, "
-                    "NO se publica."
-                ],
+                notes=fallback_notes,
             )
 
     def write_staging(self, result: ExtractionResult) -> Path:
         ensure_staging_directories()
-        csv_path = STAGING_DIR / "rethus.csv"
-        metadata_path = STAGING_DIR / "rethus.metadata.json"
+        csv_path = STAGING_DIR / f"{DATASET_NAME}.csv"
+        metadata_path = STAGING_DIR / f"{DATASET_NAME}.metadata.json"
         return write_staging_csv_atomic(
             result.dataframe, csv_path, metadata_path, result.to_staging_metadata()
         )
