@@ -72,7 +72,7 @@ validation = [
 ]
 # Servidor MCP opcional para que agentes de IA consulten el catálogo.
 mcp = [
-    "mcp>=1.2,<2",
+    "mcp>=1.2,<3",
 ]
 dev = [
     "pytest>=9.0.3,<10",
